@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spotify Library Search</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #121212; color: #fff; max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+    .controls { display: flex; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
+    input, select { padding: 14px; font-size: 15px; border-radius: 8px; border: 1px solid #333; background: #1e1e1e; color: #fff; }
+    input { flex: 1; min-width: 240px; }
+    select { min-width: 200px; }
+    .status { color: #b3b3b3; font-size: 14px; margin-bottom: 1rem; }
+    table { width: 100%; border-collapse: collapse; background: #181818; border-radius: 8px; overflow: hidden; }
+    th, td { text-align: left; padding: 12px; border-bottom: 1px solid #282828; font-size: 14px; }
+    th { background: #222; color: #1db954; }
+    a.id-link { color: #1db954; text-decoration: none; background: #242424; padding: 3px 7px; border-radius: 4px; font-family: monospace; font-size: 12px; }
+    a.id-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <h2>Spotify Library Search</h2>
+  <div class="controls">
+    <input type="text" id="searchInput" placeholder="Search song name, artist, album, or Spotify ID..." />
+    <select id="playlistFilter">
+      <option value="">All Playlists</option>
+      <option value="Crismas">Crismas</option>
+      <option value="Not so studious beats">Not so studious beats</option>
+      <option value="Gc">Gc</option>
+      <option value="BPM SORTED">BPM SORTED</option>
+      <option value="Car W Jesse">Car W Jesse</option>
+      <option value="Messy beats">Messy beats</option>
+      <option value="Extended Romantic Vibes">Extended Romantic Vibes</option>
+      <option value="Sad but meaningful">Sad but meaningful</option>
+      <option value="My Shazam Tracks">My Shazam Tracks</option>
+      <option value="EGGHEAD">EGGHEAD</option>
+    </select>
+  </div>
+  <div class="status" id="status">Loading library...</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Track Name</th>
+        <th>Playlist Name</th>
+        <th>Artist Name</th>
+        <th>Album</th>
+        <th>Spotify - id</th>
+      </tr>
+    </thead>
+    <tbody id="results"></tbody>
+  </table>
+
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script>
+    const SHEET_CSV_URL = 'YOUR_PUBLISHED_CSV_URL';
+    let tracks = [];
+
+    Papa.parse(SHEET_CSV_URL, {
+      download: true,
+      header: true,
+      skipEmptyLines: true,
+      complete: function(results) {
+        tracks = results.data;
+        filterAndRender();
+      }
+    });
+
+    document.getElementById('searchInput').addEventListener('input', filterAndRender);
+    document.getElementById('playlistFilter').addEventListener('change', filterAndRender);
+
+    function filterAndRender() {
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+      const selectedPlaylist = document.getElementById('playlistFilter').value;
+
+      const filtered = tracks.filter(row => {
+        const matchesPlaylist = !selectedPlaylist || row['Playlist Name'] === selectedPlaylist;
+        const matchesQuery = !q ||
+          (row['Track Name'] || '').toLowerCase().includes(q) ||
+          (row['Artist Name'] || '').toLowerCase().includes(q) ||
+          (row['Album'] || '').toLowerCase().includes(q) ||
+          (row['Playlist Name'] || '').toLowerCase().includes(q) ||
+          (row['Spotify - id'] || '').toLowerCase().includes(q);
+        return matchesPlaylist && matchesQuery;
+      });
+
+      document.getElementById('status').textContent = `Showing ${Math.min(filtered.length, 100)} of ${filtered.length} matches`;
+      renderRows(filtered.slice(0, 100));
+    }
+
+    function renderRows(rows) {
+      const tbody = document.getElementById('results');
+      tbody.innerHTML = rows.map(r => {
+        const id = escapeHtml(r['Spotify - id']);
+        return `
+          <tr>
+            <td><strong>${escapeHtml(r['Track Name'])}</strong></td>
+            <td>${escapeHtml(r['Playlist Name'])}</td>
+            <td>${escapeHtml(r['Artist Name'])}</td>
+            <td>${escapeHtml(r['Album'])}</td>
+            <td><a class="id-link" href="https://open.spotify.com/track/${id}" target="_blank" rel="noopener">${id}</a></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return (str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+  </script>
+</body>
+</html>
