@@ -3,108 +3,971 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Spotify Library Search</title>
-  <style>
-    body { font-family: system-ui, sans-serif; background: #121212; color: #fff; max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
-    .controls { display: flex; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
-    input, select { padding: 14px; font-size: 15px; border-radius: 8px; border: 1px solid #333; background: #1e1e1e; color: #fff; }
-    input { flex: 1; min-width: 240px; }
-    select { min-width: 200px; }
-    .status { color: #b3b3b3; font-size: 14px; margin-bottom: 1rem; }
-    table { width: 100%; border-collapse: collapse; background: #181818; border-radius: 8px; overflow: hidden; }
-    th, td { text-align: left; padding: 12px; border-bottom: 1px solid #282828; font-size: 14px; }
-    th { background: #222; color: #1db954; }
-    a.id-link { color: #1db954; text-decoration: none; background: #242424; padding: 3px 7px; border-radius: 4px; font-family: monospace; font-size: 12px; }
-    a.id-link:hover { text-decoration: underline; }
-  </style>
-</head>
-<body>
-  <h2>Spotify Library Search</h2>
-  <div class="controls">
-    <input type="text" id="searchInput" placeholder="Search song name, artist, album, or Spotify ID..." />
-    <select id="playlistFilter">
-      <option value="">All Playlists</option>
-      <option value="Crismas">Crismas</option>
-      <option value="Not so studious beats">Not so studious beats</option>
-      <option value="Gc">Gc</option>
-      <option value="BPM SORTED">BPM SORTED</option>
-      <option value="Car W Jesse">Car W Jesse</option>
-      <option value="Messy beats">Messy beats</option>
-      <option value="Extended Romantic Vibes">Extended Romantic Vibes</option>
-      <option value="Sad but meaningful">Sad but meaningful</option>
-      <option value="My Shazam Tracks">My Shazam Tracks</option>
-      <option value="EGGHEAD">EGGHEAD</option>
-    </select>
-  </div>
-  <div class="status" id="status">Loading library...</div>
-  <table>
-    <thead>
-      <tr>
-        <th>Track Name</th>
-        <th>Playlist Name</th>
-        <th>Artist Name</th>
-        <th>Album</th>
-        <th>Spotify - id</th>
-      </tr>
-    </thead>
-    <tbody id="results"></tbody>
-  </table>
-
+  <title>Spotify Library Tracker</title>
+  <!-- Load Tailwind CSS for clean responsive layout and utility styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Plus Jakarta Sans, Inter, and JetBrains Mono for editorial studio portal typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <!-- PapaParse for reliable CSV parsing -->
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-  <script>
-    const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRQz0xNKiaAgGeeCFCcIi_Ny0Mvv-shhUKEzXBmcryIuKFQUgzaIzfvFg3vBFV8W9SM2iOXu1RsMn8u/pub?output=csv';
-    let tracks = [];
-
-    Papa.parse(SHEET_CSV_URL, {
-      download: true,
-      header: true,
-      skipEmptyLines: true,
-      complete: function(results) {
-        tracks = results.data;
-        filterAndRender();
-      }
-    });
-
-    document.getElementById('searchInput').addEventListener('input', filterAndRender);
-    document.getElementById('playlistFilter').addEventListener('change', filterAndRender);
-
-    function filterAndRender() {
-      const q = document.getElementById('searchInput').value.toLowerCase().trim();
-      const selectedPlaylist = document.getElementById('playlistFilter').value;
-
-      const filtered = tracks.filter(row => {
-        const matchesPlaylist = !selectedPlaylist || row['Playlist Name'] === selectedPlaylist;
-        const matchesQuery = !q ||
-          (row['Track Name'] || '').toLowerCase().includes(q) ||
-          (row['Artist Name'] || '').toLowerCase().includes(q) ||
-          (row['Album'] || '').toLowerCase().includes(q) ||
-          (row['Playlist Name'] || '').toLowerCase().includes(q) ||
-          (row['Spotify - id'] || '').toLowerCase().includes(q);
-        return matchesPlaylist && matchesQuery;
-      });
-
-      document.getElementById('status').textContent = `Showing ${Math.min(filtered.length, 100)} of ${filtered.length} matches`;
-      renderRows(filtered.slice(0, 100));
+  <style>
+    :root {
+      --bg-obsidian-black: #08080a;
+      --surface-obsidian: #121216;
+      --surface-elevated: #18181e;
+      --border-subtle: #24221d;
+      --text-crisp: #f5f4f0;
+      --text-muted: #9a968c;
+      --accent-gold: rgba(212, 175, 55, 0.72);
+      --accent-champagne: rgba(243, 208, 107, 0.85);
+      --accent-gold-tint: rgba(212, 175, 55, 0.08);
+      --accent-gold-tint-hover: rgba(212, 175, 55, 0.18);
+      --accent-gold-border: rgba(212, 175, 55, 0.22);
     }
 
-    function renderRows(rows) {
-      const tbody = document.getElementById('results');
-      tbody.innerHTML = rows.map(r => {
-        const id = escapeHtml(r['Spotify - id']);
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-obsidian-black);
+      color: var(--text-crisp);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+
+    .font-mono-id {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Hide scrollbar on horizontal playlist pill bar while maintaining touch scrolling */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Elevated obsidian portal card */
+    .portal-card {
+      background-color: var(--surface-obsidian);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .track-card {
+      background-color: var(--surface-obsidian);
+      border: 1px solid var(--border-subtle);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+    }
+
+    .track-card:hover {
+      background-color: var(--surface-elevated);
+      border-color: rgba(212, 175, 55, 0.35);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(212, 175, 55, 0.1);
+      transform: translateY(-1px);
+    }
+
+    /* Translucent frosted glass gold pills & badges */
+    .gold-glass-pill {
+      background-color: rgba(212, 175, 55, 0.08);
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      color: rgba(243, 208, 107, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .gold-glass-pill-active {
+      background-color: rgba(212, 175, 55, 0.22);
+      border: 1px solid rgba(212, 175, 55, 0.42);
+      color: rgba(243, 208, 107, 0.95);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 0 16px rgba(212, 175, 55, 0.08);
+    }
+
+    /* Full-width custom dropdown styling */
+    .custom-dropdown-trigger {
+      background-color: rgba(8, 8, 10, 0.92);
+      border: 1px solid rgba(212, 175, 55, 0.24);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+
+    .custom-dropdown-trigger:hover {
+      border-color: rgba(212, 175, 55, 0.42);
+      background-color: rgba(212, 175, 55, 0.05);
+    }
+
+    .custom-dropdown-trigger.is-open {
+      border-color: rgba(212, 175, 55, 0.55);
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1), 0 8px 24px rgba(0, 0, 0, 0.65);
+      background-color: rgba(18, 18, 22, 0.96);
+    }
+
+    .custom-dropdown-menu {
+      background-color: rgba(14, 14, 18, 0.96);
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(212, 175, 55, 0.08);
+    }
+
+    /* Custom subtle gold scrollbar inside dropdown */
+    .custom-dropdown-menu::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-dropdown-menu::-webkit-scrollbar-track {
+      background: rgba(8, 8, 10, 0.6);
+      border-radius: 8px;
+    }
+    .custom-dropdown-menu::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.25);
+      border-radius: 8px;
+    }
+    .custom-dropdown-menu::-webkit-scrollbar-thumb:hover {
+      background: rgba(212, 175, 55, 0.45);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-[#d4af37]/20 selection:text-[#f3d06b]/90">
+
+  <!-- Top Portal Navigation / Sync Status Strip -->
+  <header class="border-b border-[#24221d] bg-[#08080a]/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-[#d4af37]/70 shadow-[0_0_8px_rgba(212,175,55,0.4)] inline-block"></span>
+        <span class="text-xs font-semibold tracking-widest uppercase text-[#9a968c]">Spotify Song Search Portal</span>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Live Sync Status Pill -->
+        <div id="syncBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#121216]/80 backdrop-blur-md text-[#9a968c] border border-[#24221d]">
+          <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-[#d4af37]/75 animate-pulse"></span>
+          <span id="syncText">Connecting...</span>
+        </div>
+
+        <!-- Refresh Live Sheet Button -->
+        <button
+          id="refreshBtn"
+          type="button"
+          onclick="loadLibraryData(true)"
+          title="Re-fetch latest rows from Google Sheets"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#121216]/80 hover:bg-[#d4af37]/[0.1] backdrop-blur-md text-[#f5f4f0]/90 border border-[#24221d] hover:border-[#d4af37]/30 transition active:scale-95 cursor-pointer"
+        >
+          <svg id="refreshIcon" class="w-3.5 h-3.5 text-[#d4af37]/80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">Refresh Sheet</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Portal Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+
+    <!-- Centered Studio Portal Header -->
+    <section class="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+      <div class="gold-glass-pill inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[11px] font-semibold tracking-widest uppercase mb-4">
+        <svg class="w-3.5 h-3.5 text-[#d4af37]/80" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.72 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+        </svg>
+        <span>Spotify Song Search Portal</span>
+      </div>
+
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-[#f5f4f0] mb-3">
+        Spotify Library Tracker
+      </h1>
+      <p class="text-sm sm:text-base text-[#9a968c] leading-relaxed">
+        Search by track title, artist, album, or Spotify ID to verify playlist placement across your synced library.
+      </p>
+
+      <!-- Minimal Translucent Gold Stats Strip -->
+      <div class="mt-5 inline-flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs text-[#9a968c]">
+        <span class="gold-glass-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full">
+          <strong id="statTracks" class="text-[#f3d06b]/95 font-semibold">—</strong>
+          <span id="statTracksLabel">Unique Songs</span>
+        </span>
+        <span class="gold-glass-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full">
+          <strong id="statPlaylists" class="text-[#f3d06b]/95 font-semibold">10</strong>
+          <span>Tracked Playlists</span>
+        </span>
+        <span class="gold-glass-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full">
+          <span>Updated</span>
+          <strong id="statUpdated" class="text-[#f3d06b]/95 font-semibold">Just now</strong>
+        </span>
+      </div>
+    </section>
+
+    <!-- Studio Portal Lookup & Filter Card -->
+    <section class="portal-card rounded-2xl p-4 sm:p-5 mb-6">
+      <!-- Search Input Box -->
+      <div class="relative w-full">
+        <div class="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-[#d4af37]/75">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+        </div>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Search song name, artist, album, or Spotify ID..."
+          autocomplete="off"
+          class="w-full pl-10 pr-10 py-3 sm:py-3.5 rounded-xl bg-[#08080a] border border-[#24221d] text-sm sm:text-base text-[#f5f4f0] placeholder-[#9a968c]/70 focus:outline-none focus:border-[#d4af37]/50 focus:ring-2 focus:ring-[#d4af37]/15 transition"
+        />
+        <button
+          type="button"
+          id="clearSearchBtn"
+          onclick="clearSearch()"
+          aria-label="Clear search"
+          class="hidden absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#9a968c] hover:text-[#f3d06b] cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Full-Width Custom Playlist Dropdown Directly Under Search Box -->
+      <div class="mt-4 pt-4 border-t border-[#24221d]">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <label id="playlistDropdownLabel" class="text-[11px] font-semibold uppercase tracking-wider text-[#9a968c]">
+            Filter by Playlist
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-xs text-[#9a968c] hover:text-[#f5f4f0] cursor-pointer select-none">
+            <input type="checkbox" id="groupDuplicatesToggle" checked class="rounded border-[#24221d] bg-[#08080a] accent-[#d4af37]/80 focus:ring-[#d4af37]/30" />
+            <span>Combine multi-playlist tracks</span>
+          </label>
+        </div>
+
+        <div id="playlistDropdownWrapper" class="relative w-full">
+          <!-- Large Full-Width Dropdown Button -->
+          <button
+            type="button"
+            id="playlistDropdownBtn"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-labelledby="playlistDropdownLabel playlistSelectedName"
+            onclick="togglePlaylistDropdown()"
+            class="custom-dropdown-trigger w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl text-left cursor-pointer focus:outline-none"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="gold-glass-pill w-8 h-8 rounded-lg flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4 text-[#f3d06b]/90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                </svg>
+              </span>
+              <div class="min-w-0">
+                <div id="playlistSelectedName" class="text-sm sm:text-base font-semibold text-[#f3d06b]/95 truncate">
+                  All Playlists
+                </div>
+                <div id="playlistSelectedSub" class="text-[11px] text-[#9a968c] truncate">
+                  Showing tracks across every synced playlist
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span id="playlistSelectedCount" class="gold-glass-pill px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                —
+              </span>
+              <svg id="playlistDropdownChevron" class="w-4 h-4 text-[#f3d06b]/85 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </div>
+          </button>
+
+          <!-- Floating Translucent Gold Dropdown List -->
+          <div
+            id="playlistDropdownMenu"
+            role="listbox"
+            tabindex="-1"
+            class="custom-dropdown-menu hidden absolute left-0 right-0 mt-2 max-h-80 overflow-y-auto rounded-xl p-1.5 z-40"
+          >
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Header & View Toggle -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4 px-1">
+      <p id="resultsSummary" class="text-xs sm:text-sm font-medium text-[#9a968c]">
+        Loading library records...
+      </p>
+
+      <!-- View Switcher: Portal Cards vs Editorial Table -->
+      <div class="inline-flex rounded-xl bg-[#121216] border border-[#24221d] p-1">
+        <button
+          id="viewCardsBtn"
+          type="button"
+          onclick="setViewMode('cards')"
+          class="gold-glass-pill-active inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
+          <span>Cards</span>
+        </button>
+        <button
+          id="viewTableBtn"
+          type="button"
+          onclick="setViewMode('table')"
+          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium text-[#9a968c] hover:text-[#f5f4f0] border border-transparent transition cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <span>Table</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Cards Container (Default Portal Look) -->
+    <div id="cardsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+
+    <!-- Editorial Table Container (Optional Compact View) -->
+    <div id="tableContainer" class="hidden portal-card rounded-2xl overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-[#24221d] bg-[#0e0e12] text-[11px] font-semibold uppercase tracking-wider text-[#f3d06b]/80">
+              <th class="py-3.5 px-4">Track Name</th>
+              <th class="py-3.5 px-4">Playlist Placement</th>
+              <th class="py-3.5 px-4">Artist</th>
+              <th class="py-3.5 px-4">Album</th>
+              <th class="py-3.5 px-4 text-right">Spotify ID</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-[#1e1d19] text-sm"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden portal-card rounded-2xl p-10 text-center">
+      <div class="gold-glass-pill w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <h3 class="text-base font-semibold text-[#f5f4f0] mb-1">No matching tracks found</h3>
+      <p class="text-xs sm:text-sm text-[#9a968c] mb-4">
+        Try adjusting your search keywords or clearing the active playlist filter.
+      </p>
+      <button
+        type="button"
+        onclick="resetAllFilters()"
+        class="gold-glass-pill-active px-4 py-2 rounded-full text-xs font-semibold hover:bg-[#d4af37]/30 transition cursor-pointer"
+      >
+        Reset Filters
+      </button>
+    </div>
+
+    <!-- Load More Pagination Button -->
+    <div id="loadMoreWrapper" class="hidden mt-6 text-center">
+      <button
+        type="button"
+        onclick="showMoreResults()"
+        class="gold-glass-pill px-5 py-2.5 rounded-full text-xs font-semibold hover:bg-[#d4af37]/[0.16] hover:border-[#d4af37]/40 transition cursor-pointer"
+      >
+        Show More Tracks
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Subtle Portal Footer -->
+  <footer class="border-t border-[#24221d] bg-[#08080a] py-5 mt-12">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#9a968c]">
+      <div>
+        Spotify Library Tracker &bull; Powered by Google Sheets &amp; Apps Script Auto-Sync
+      </div>
+      <div class="flex items-center gap-4">
+        <span id="footerModeNote">Source: Published Google Sheet CSV</span>
+        <button
+          type="button"
+          onclick="loadLibraryData(true)"
+          class="font-medium text-[#f3d06b]/80 hover:text-[#f3d06b] hover:underline cursor-pointer"
+        >
+          Refresh Live Sheet
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification for Copy Actions -->
+  <div
+    id="toast"
+    class="fixed bottom-5 right-5 z-50 translate-y-16 opacity-0 pointer-events-none transition-all duration-200 bg-[#121216]/90 backdrop-blur-md text-[#f5f4f0] border border-[#d4af37]/35 text-xs font-medium px-4 py-2.5 rounded-full shadow-[0_8px_24px_rgba(0,0,0,0.75)] flex items-center gap-2"
+  >
+    <svg class="w-4 h-4 text-[#d4af37]/85" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toastText">Copied Spotify ID</span>
+  </div>
+
+  <script>
+    // Live published Google Sheet CSV URL
+    const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRQz0xNKiaAgGeeCFCcIi_Ny0Mvv-shhUKEzXBmcryIuKFQUgzaIzfvFg3vBFV8W9SM2iOXu1RsMn8u/pub?output=csv';
+
+    // Exact 10 tracked playlists from user's Apps Script
+    const TRACKED_PLAYLISTS = [
+      'Crismas',
+      'Not so studious beats',
+      'Gc',
+      'BPM SORTED',
+      'Car W Jesse',
+      'Messy beats',
+      'Extended Romantic Vibes',
+      'Sad but meaningful',
+      'My Shazam Tracks',
+      'EGGHEAD'
+    ];
+
+    // Graceful fallback dataset used ONLY if sandboxed iframe blocks external CSV fetch
+    const FALLBACK_SAMPLE_DATA = [
+      { 'Track Name': 'Suivre le soleil', 'Artist Name': 'Vanille', 'Album': 'Suivre le soleil', 'Playlist Name': 'Not so studious beats', 'Spotify - id': '0X69x8669422749532100' },
+      { 'Track Name': 'Human Nature', 'Artist Name': 'Michael Jackson', 'Album': 'Thriller', 'Playlist Name': 'Not so studious beats', 'Spotify - id': '5862749102348571928374' },
+      { 'Track Name': 'Skate', 'Artist Name': 'Bruno Mars, Anderson .Paak, Silk Sonic', 'Album': 'An Evening With Silk Sonic', 'Playlist Name': 'EGGHEAD', 'Spotify - id': '2sXf2JdbB2GlNju00kw9WE' },
+      { 'Track Name': 'Smooth Operator - Single Version', 'Artist Name': 'Sade', 'Album': 'Diamond Life', 'Playlist Name': 'BPM SORTED', 'Spotify - id': '1Hv1VTm8zeOeybub15mA2U' },
+      { 'Track Name': 'Santa Baby', 'Artist Name': 'Laufey', 'Album': 'A Very Laufey Holiday', 'Playlist Name': 'Crismas', 'Spotify - id': '4829104829104829104829' },
+      { 'Track Name': 'From The Start', 'Artist Name': 'Laufey', 'Album': 'Bewitched', 'Playlist Name': 'Extended Romantic Vibes', 'Spotify - id': '1VP33s6p22001928374655' }
+    ];
+
+    let rawRows = [];
+    let selectedPlaylist = '';
+    let isDropdownOpen = false;
+    let focusedOptionIndex = -1;
+    let viewMode = 'cards';
+    let visibleLimit = 60;
+
+    // Initialize UI controls on page load
+    document.addEventListener('DOMContentLoaded', () => {
+      buildPlaylistControls();
+      loadLibraryData(false);
+
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        const hasText = e.target.value.trim().length > 0;
+        document.getElementById('clearSearchBtn').classList.toggle('hidden', !hasText);
+        visibleLimit = 60;
+        renderLibrary();
+      });
+
+      document.getElementById('groupDuplicatesToggle').addEventListener('change', () => {
+        visibleLimit = 60;
+        buildPlaylistControls();
+        renderLibrary();
+      });
+
+      // Close custom playlist dropdown when clicking outside
+      document.addEventListener('click', (e) => {
+        const wrapper = document.getElementById('playlistDropdownWrapper');
+        if (isDropdownOpen && wrapper && !wrapper.contains(e.target)) {
+          closePlaylistDropdown();
+        }
+      });
+
+      // Keyboard navigation for custom playlist dropdown
+      document.addEventListener('keydown', (e) => {
+        if (!isDropdownOpen) return;
+        const options = Array.from(document.querySelectorAll('.playlist-option-btn'));
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closePlaylistDropdown();
+          document.getElementById('playlistDropdownBtn').focus();
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          focusedOptionIndex = (focusedOptionIndex + 1) % options.length;
+          options[focusedOptionIndex]?.focus();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          focusedOptionIndex = (focusedOptionIndex - 1 + options.length) % options.length;
+          options[focusedOptionIndex]?.focus();
+        }
+      });
+    });
+
+    function togglePlaylistDropdown() {
+      if (isDropdownOpen) {
+        closePlaylistDropdown();
+      } else {
+        openPlaylistDropdown();
+      }
+    }
+
+    function openPlaylistDropdown() {
+      isDropdownOpen = true;
+      const btn = document.getElementById('playlistDropdownBtn');
+      const menu = document.getElementById('playlistDropdownMenu');
+      const chevron = document.getElementById('playlistDropdownChevron');
+
+      btn.setAttribute('aria-expanded', 'true');
+      btn.classList.add('is-open');
+      menu.classList.remove('hidden');
+      chevron.classList.add('rotate-180');
+
+      const options = Array.from(document.querySelectorAll('.playlist-option-btn'));
+      focusedOptionIndex = options.findIndex(opt => opt.getAttribute('data-playlist') === selectedPlaylist);
+      if (focusedOptionIndex >= 0 && options[focusedOptionIndex]) {
+        options[focusedOptionIndex].scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    function closePlaylistDropdown() {
+      isDropdownOpen = false;
+      const btn = document.getElementById('playlistDropdownBtn');
+      const menu = document.getElementById('playlistDropdownMenu');
+      const chevron = document.getElementById('playlistDropdownChevron');
+
+      btn.setAttribute('aria-expanded', 'false');
+      btn.classList.remove('is-open');
+      menu.classList.add('hidden');
+      chevron.classList.remove('rotate-180');
+    }
+
+    // Populate custom full-width dropdown options with live track counts
+    function buildPlaylistControls() {
+      const menuContainer = document.getElementById('playlistDropdownMenu');
+      const entries = getProcessedEntries();
+
+      // Merge default 10 playlists with any new playlists discovered in the CSV
+      const dynamicPlaylists = new Set(TRACKED_PLAYLISTS);
+      rawRows.forEach(r => {
+        const pl = (r['Playlist Name'] || '').trim();
+        if (pl) dynamicPlaylists.add(pl);
+      });
+
+      // Calculate count per playlist based on current grouping mode
+      const playlistCounts = new Map();
+      entries.forEach(entry => {
+        entry.playlists.forEach(pl => {
+          playlistCounts.set(pl, (playlistCounts.get(pl) || 0) + 1);
+        });
+      });
+
+      const totalCount = entries.length;
+      const allOptions = [
+        { label: 'All Playlists', value: '', count: totalCount },
+        ...Array.from(dynamicPlaylists).map(pl => ({
+          label: pl,
+          value: pl,
+          count: playlistCounts.get(pl) || 0
+        }))
+      ];
+
+      menuContainer.innerHTML = allOptions.map(opt => {
+        const isActive = selectedPlaylist === opt.value;
         return `
-          <tr>
-            <td><strong>${escapeHtml(r['Track Name'])}</strong></td>
-            <td>${escapeHtml(r['Playlist Name'])}</td>
-            <td>${escapeHtml(r['Artist Name'])}</td>
-            <td>${escapeHtml(r['Album'])}</td>
-            <td><a class="id-link" href="https://open.spotify.com/track/${id}" target="_blank" rel="noopener">${id}</a></td>
+          <button
+            type="button"
+            role="option"
+            aria-selected="${isActive}"
+            data-playlist="${escapeHtml(opt.value)}"
+            onclick="selectPlaylist('${escapeJs(opt.value)}')"
+            class="playlist-option-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg text-left transition cursor-pointer focus:outline-none ${
+              isActive
+                ? 'bg-[#d4af37]/[0.18] border border-[#d4af37]/35 text-[#f3d06b]'
+                : 'border border-transparent text-[#e5e2da] hover:bg-[#d4af37]/[0.09] hover:border-[#d4af37]/20 focus:bg-[#d4af37]/[0.12]'
+            }"
+          >
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-2 h-2 rounded-full shrink-0 ${
+                isActive ? 'bg-[#f3d06b] shadow-[0_0_8px_rgba(243,208,107,0.65)]' : 'bg-[#d4af37]/35'
+              }"></span>
+              <span class="text-sm font-medium truncate">${escapeHtml(opt.label)}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs px-2 py-0.5 rounded-full ${
+                isActive
+                  ? 'bg-[#d4af37]/25 text-[#f3d06b] font-semibold'
+                  : 'bg-[#08080a]/80 text-[#9a968c] border border-[#24221d]'
+              }">
+                ${opt.count.toLocaleString()}
+              </span>
+              ${isActive ? `
+                <svg class="w-4 h-4 text-[#f3d06b]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              ` : '<span class="w-4"></span>'}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      // Sync trigger button display text & count
+      const activeOpt = allOptions.find(o => o.value === selectedPlaylist) || allOptions[0];
+      document.getElementById('playlistSelectedName').textContent = activeOpt.label;
+      document.getElementById('playlistSelectedSub').textContent = activeOpt.value
+        ? `Filtered to "${activeOpt.label}"`
+        : 'Showing tracks across every synced playlist';
+      document.getElementById('playlistSelectedCount').textContent =
+        rawRows.length > 0 ? `${activeOpt.count.toLocaleString()} tracks` : '—';
+    }
+
+    function selectPlaylist(playlistName) {
+      selectedPlaylist = playlistName;
+      closePlaylistDropdown();
+      buildPlaylistControls();
+      visibleLimit = 60;
+      renderLibrary();
+    }
+
+    // Fetch live Google Sheet CSV via PapaParse
+    function loadLibraryData(forceRefresh) {
+      const syncDot = document.getElementById('syncDot');
+      const syncText = document.getElementById('syncText');
+      const refreshIcon = document.getElementById('refreshIcon');
+
+      syncDot.className = 'w-1.5 h-1.5 rounded-full bg-[#d4af37]/75 animate-pulse';
+      syncText.textContent = forceRefresh ? 'Refreshing...' : 'Syncing Sheet...';
+      refreshIcon.classList.add('animate-spin');
+
+      // Append cache-busting timestamp when user clicks Refresh
+      const fetchUrl = forceRefresh
+        ? `${SHEET_CSV_URL}&_t=${Date.now()}`
+        : SHEET_CSV_URL;
+
+      Papa.parse(fetchUrl, {
+        download: true,
+        header: true,
+        skipEmptyLines: true,
+        complete: function(results) {
+          refreshIcon.classList.remove('animate-spin');
+          const validRows = (results.data || []).filter(r => (r['Track Name'] || '').trim() !== '');
+
+          if (validRows.length > 0) {
+            rawRows = validRows;
+            buildPlaylistControls();
+            syncDot.className = 'w-1.5 h-1.5 rounded-full bg-[#d4af37]/80 shadow-[0_0_6px_rgba(212,175,55,0.5)]';
+            syncText.textContent = 'Live Sheet Sync';
+            document.getElementById('syncBadge').className =
+              'gold-glass-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium';
+            document.getElementById('footerModeNote').textContent = 'Source: Published Google Sheet CSV (Live)';
+            document.getElementById('statUpdated').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            if (forceRefresh) showToast('Synced latest rows from Google Sheet');
+          } else {
+            activateFallbackMode();
+          }
+          renderLibrary();
+        },
+        error: function() {
+          refreshIcon.classList.remove('animate-spin');
+          activateFallbackMode();
+          renderLibrary();
+        }
+      });
+    }
+
+    function activateFallbackMode() {
+      rawRows = FALLBACK_SAMPLE_DATA;
+      buildPlaylistControls();
+      const syncDot = document.getElementById('syncDot');
+      const syncText = document.getElementById('syncText');
+      syncDot.className = 'w-1.5 h-1.5 rounded-full bg-[#d4af37]/75';
+      syncText.textContent = 'Preview Mode';
+      document.getElementById('syncBadge').className =
+        'gold-glass-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium';
+      document.getElementById('footerModeNote').textContent = 'Preview Mode (Live CSV connects automatically on GitHub Pages)';
+    }
+
+    // Group tracks by Spotify ID (or Track+Artist) so multi-playlist songs show all badges cleanly
+    function getProcessedEntries() {
+      const combineDuplicates = document.getElementById('groupDuplicatesToggle').checked;
+      if (!combineDuplicates) {
+        return rawRows.map(r => ({
+          trackName: (r['Track Name'] || '').trim(),
+          artistName: (r['Artist Name'] || '').trim(),
+          album: (r['Album'] || '').trim(),
+          spotifyId: (r['Spotify - id'] || '').trim(),
+          playlists: [(r['Playlist Name'] || '').trim()].filter(Boolean)
+        }));
+      }
+
+      const map = new Map();
+      rawRows.forEach(r => {
+        const trackName = (r['Track Name'] || '').trim();
+        const artistName = (r['Artist Name'] || '').trim();
+        const album = (r['Album'] || '').trim();
+        const playlistName = (r['Playlist Name'] || '').trim();
+        const spotifyId = (r['Spotify - id'] || '').trim();
+
+        const key = spotifyId || `${trackName.toLowerCase()}|${artistName.toLowerCase()}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            trackName,
+            artistName,
+            album,
+            spotifyId,
+            playlists: playlistName ? [playlistName] : []
+          });
+        } else if (playlistName) {
+          const entry = map.get(key);
+          if (!entry.playlists.includes(playlistName)) {
+            entry.playlists.push(playlistName);
+          }
+        }
+      });
+
+      return Array.from(map.values());
+    }
+
+    function renderLibrary() {
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      const combineDuplicates = document.getElementById('groupDuplicatesToggle').checked;
+      const entries = getProcessedEntries();
+
+      // Update header stats cleanly without total row duplicates
+      const uniqueIds = new Set(rawRows.map(r => (r['Spotify - id'] || r['Track Name'] || '').trim()).filter(Boolean));
+      const uniquePlaylists = new Set(rawRows.map(r => (r['Playlist Name'] || '').trim()).filter(Boolean));
+      document.getElementById('statTracksLabel').textContent = combineDuplicates ? 'Unique Songs:' : 'Total Tracks:';
+      document.getElementById('statTracks').textContent = (combineDuplicates ? uniqueIds.size : rawRows.length).toLocaleString();
+      if (uniquePlaylists.size > 0) {
+        document.getElementById('statPlaylists').textContent = uniquePlaylists.size;
+      }
+
+      // Filter by selected playlist pill and search query
+      const filtered = entries.filter(item => {
+        const matchesPlaylist = !selectedPlaylist || item.playlists.includes(selectedPlaylist);
+        if (!matchesPlaylist) return false;
+
+        if (!query) return true;
+        return (
+          item.trackName.toLowerCase().includes(query) ||
+          item.artistName.toLowerCase().includes(query) ||
+          item.album.toLowerCase().includes(query) ||
+          item.spotifyId.toLowerCase().includes(query) ||
+          item.playlists.some(p => p.toLowerCase().includes(query))
+        );
+      });
+
+      // Update clean results summary counter
+      const visibleItems = filtered.slice(0, visibleLimit);
+      const summaryEl = document.getElementById('resultsSummary');
+      if (filtered.length === 0) {
+        summaryEl.textContent = '0 matching tracks';
+      } else {
+        const label = combineDuplicates ? 'unique songs' : 'tracks';
+        summaryEl.textContent = `Showing ${visibleItems.length} of ${filtered.length.toLocaleString()} ${label}${selectedPlaylist ? ` in "${selectedPlaylist}"` : ''}`;
+      }
+
+      // Handle empty state vs populated views
+      const emptyState = document.getElementById('emptyState');
+      const cardsContainer = document.getElementById('cardsContainer');
+      const tableContainer = document.getElementById('tableContainer');
+      const loadMoreWrapper = document.getElementById('loadMoreWrapper');
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        cardsContainer.classList.add('hidden');
+        tableContainer.classList.add('hidden');
+        loadMoreWrapper.classList.add('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      loadMoreWrapper.classList.toggle('hidden', filtered.length <= visibleLimit);
+
+      if (viewMode === 'cards') {
+        cardsContainer.classList.remove('hidden');
+        tableContainer.classList.add('hidden');
+        renderCards(visibleItems);
+      } else {
+        cardsContainer.classList.add('hidden');
+        tableContainer.classList.remove('hidden');
+        renderTable(visibleItems);
+      }
+    }
+
+    function renderCards(items) {
+      const container = document.getElementById('cardsContainer');
+      container.innerHTML = items.map(item => {
+        const badgesHtml = item.playlists.map(pl => `
+          <span class="gold-glass-pill inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#d4af37]/75"></span>
+            ${escapeHtml(pl)}
+          </span>
+        `).join('');
+
+        const safeId = escapeHtml(item.spotifyId);
+        const hasValidId = safeId.length > 0;
+
+        return `
+          <article class="track-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+            <div>
+              <!-- Playlist Placement Status Badges -->
+              <div class="flex flex-wrap items-center gap-1.5 mb-2.5">
+                ${badgesHtml || '<span class="text-[11px] text-[#9a968c]">Unassigned</span>'}
+              </div>
+
+              <!-- Track Title -->
+              <h2 class="text-base sm:text-lg font-bold text-[#f5f4f0] leading-snug mb-1">
+                ${escapeHtml(item.trackName)}
+              </h2>
+
+              <!-- Artist & Album Metadata -->
+              <p class="text-xs sm:text-sm text-[#9a968c]">
+                <span class="font-medium text-[#d8d5ce]">${escapeHtml(item.artistName || 'Unknown Artist')}</span>
+                ${item.album ? `<span class="mx-1.5 text-[#3a3730]">&bull;</span><span>${escapeHtml(item.album)}</span>` : ''}
+              </p>
+            </div>
+
+            <!-- Footer Row: Copyable Translucent Gold Spotify ID + Direct Open Link -->
+            <div class="pt-3 border-t border-[#24221d] flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onclick="copySpotifyId('${escapeJs(item.spotifyId)}')"
+                title="Click to copy Spotify ID"
+                class="font-mono-id inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#d4af37]/[0.06] hover:bg-[#d4af37]/[0.14] backdrop-blur-sm border border-[#d4af37]/20 hover:border-[#d4af37]/35 text-[11px] text-[#f3d06b]/80 hover:text-[#f3d06b] transition cursor-pointer truncate max-w-[60%]"
+              >
+                <svg class="w-3 h-3 shrink-0 text-[#d4af37]/75" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span class="truncate">${hasValidId ? safeId : 'No ID'}</span>
+              </button>
+
+              ${hasValidId ? `
+                <a
+                  href="https://open.spotify.com/track/${safeId}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="gold-glass-pill inline-flex items-center gap-1 px-2.5 py-1 rounded-lg hover:bg-[#d4af37]/[0.18] hover:border-[#d4af37]/40 text-xs font-semibold transition shrink-0"
+                >
+                  <span>Open in Spotify</span>
+                  <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
+                </a>
+              ` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderTable(items) {
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = items.map(item => {
+        const badgesHtml = item.playlists.map(pl => `
+          <span class="gold-glass-pill inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium">
+            ${escapeHtml(pl)}
+          </span>
+        `).join(' ');
+
+        const safeId = escapeHtml(item.spotifyId);
+        return `
+          <tr class="hover:bg-[#18181e] transition">
+            <td class="py-3.5 px-4 font-semibold text-[#f5f4f0]">${escapeHtml(item.trackName)}</td>
+            <td class="py-3.5 px-4"><div class="flex flex-wrap gap-1">${badgesHtml}</div></td>
+            <td class="py-3.5 px-4 text-[#d8d5ce]">${escapeHtml(item.artistName)}</td>
+            <td class="py-3.5 px-4 text-[#9a968c]">${escapeHtml(item.album)}</td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-2">
+                <button
+                  type="button"
+                  onclick="copySpotifyId('${escapeJs(item.spotifyId)}')"
+                  title="Copy ID"
+                  class="font-mono-id px-2 py-0.5 rounded bg-[#d4af37]/[0.06] hover:bg-[#d4af37]/[0.14] border border-[#d4af37]/20 hover:border-[#d4af37]/35 text-[11px] text-[#f3d06b]/80 hover:text-[#f3d06b] cursor-pointer"
+                >
+                  ${safeId}
+                </button>
+                <a
+                  href="https://open.spotify.com/track/${safeId}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Open on Spotify"
+                  class="text-[#f3d06b]/80 hover:text-[#f3d06b] text-xs font-semibold"
+                >
+                  ↗
+                </a>
+              </div>
+            </td>
           </tr>
         `;
       }).join('');
     }
 
+    function setViewMode(mode) {
+      viewMode = mode;
+      const cardsBtn = document.getElementById('viewCardsBtn');
+      const tableBtn = document.getElementById('viewTableBtn');
+
+      if (mode === 'cards') {
+        cardsBtn.className = 'gold-glass-pill-active inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer';
+        tableBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium text-[#9a968c] hover:text-[#f5f4f0] border border-transparent transition cursor-pointer';
+      } else {
+        tableBtn.className = 'gold-glass-pill-active inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer';
+        cardsBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium text-[#9a968c] hover:text-[#f5f4f0] border border-transparent transition cursor-pointer';
+      }
+      renderLibrary();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('searchInput');
+      input.value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      input.focus();
+      visibleLimit = 60;
+      renderLibrary();
+    }
+
+    function resetAllFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      selectPlaylist('');
+    }
+
+    function showMoreResults() {
+      visibleLimit += 60;
+      renderLibrary();
+    }
+
+    // Copy Spotify ID using execCommand fallback for iFrame compatibility
+    function copySpotifyId(id) {
+      if (!id) return;
+      const textarea = document.createElement('textarea');
+      textarea.value = id;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copied ID: ${id}`);
+      } catch (err) {
+        showToast('Could not copy ID');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = message;
+      toast.classList.remove('translate-y-16', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-16', 'opacity-0');
+      }, 2200);
+    }
+
     function escapeHtml(str) {
-      return (str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[m]));
+    }
+
+    function escapeJs(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
   </script>
 </body>
