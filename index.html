@@ -362,6 +362,47 @@
     </div>
   </div>
 
+  <!-- Post-Snippet "Open in Spotify?" Modal -->
+  <div
+    id="postSnippetSpotifyModal"
+    class="hidden fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+    onclick="if (event.target.id === 'postSnippetSpotifyModal') closePostSnippetModal()"
+  >
+    <div class="w-full max-w-md rounded-3xl bg-[#14141a] border border-[#d4af37]/40 p-6 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-[#1db954]/20 border border-[#1db954]/45 flex items-center justify-center text-[#1db954] shrink-0">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-[#f5f4f0]">Snippet Finished — Open in Spotify?</h3>
+          <p id="postSnippetSubtitle" class="text-xs text-[#9a968c] mt-0.5">Want to listen to the full song on Spotify?</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button
+          type="button"
+          onclick="closePostSnippetModal()"
+          class="px-4 py-2 rounded-xl bg-[#1e1e26] hover:bg-[#282832] text-xs sm:text-sm font-semibold text-[#9a968c] hover:text-[#f5f4f0] transition cursor-pointer"
+        >
+          Not Now
+        </button>
+        <a
+          id="postSnippetOpenLink"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          onclick="closePostSnippetModal()"
+          class="px-4 py-2 rounded-xl bg-[#1db954] hover:bg-[#1ed760] text-xs sm:text-sm font-bold text-[#07130b] transition"
+        >
+          Open Spotify
+        </a>
+      </div>
+    </div>
+  </div>
+
   <script>
     // Published Google Sheet CSV URL for Sheet1 (Columns A:E synced, Column F Memorable Lines)
     const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRQz0xNKiaAgGeeCFCcIi_Ny0Mvv-shhUKEzXBmcryIuKFQUgzaIzfvFg3vBFV8W9SM2iOXu1RsMn8u/pub?output=csv';
@@ -380,6 +421,8 @@
     let activeModalTrack = null;
     const oembedCache = new Map();
     const durationCache = new Map();
+    const snippetPromptedTrackIds = new Set();
+    const activePlaybackState = new Map();
 
     // Format milliseconds to M:SS
     function formatDurationMs(ms) {
@@ -923,6 +966,9 @@
                 <div onclick="event.stopPropagation()" class="pt-1">
                   <iframe
                     src="${embedUrl}"
+                    data-spotify-id="${escapeHtml(item.spotifyId)}"
+                    data-track-name="${escapeHtml(item.trackName || 'this track')}"
+                    data-artist-name="${escapeHtml(item.artistName || 'Unknown Artist')}"
                     class="w-full h-[80px] rounded-xl border-0 bg-[#09090b]"
                     allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
                     loading="lazy"
@@ -1059,10 +1105,14 @@
         openBtn.classList.remove('hidden');
         openBtn.href = `https://open.spotify.com/track/${encodeURIComponent(item.spotifyId)}`;
         embedWrapper.classList.remove('hidden');
+        iframe.dataset.spotifyId = item.spotifyId;
+        iframe.dataset.trackName = item.trackName || 'this track';
+        iframe.dataset.artistName = item.artistName || 'Unknown Artist';
         iframe.src = `https://open.spotify.com/embed/track/${encodeURIComponent(item.spotifyId)}?utm_source=generator&theme=0`;
       } else {
         openBtn.classList.add('hidden');
         embedWrapper.classList.add('hidden');
+        delete iframe.dataset.spotifyId;
         iframe.src = '';
         durationTextEl.textContent = 'Length: Unavailable';
       }
@@ -1092,9 +1142,82 @@
 
     function closeTrackModal() {
       document.getElementById('trackModal').classList.add('hidden');
-      document.getElementById('modalSpotifyIframe').src = '';
+      const iframe = document.getElementById('modalSpotifyIframe');
+      delete iframe.dataset.spotifyId;
+      iframe.src = '';
       activeModalTrack = null;
     }
+
+    function openPostSnippetModal(spotifyId, trackName, artistName) {
+      if (!spotifyId) return;
+      const modal = document.getElementById('postSnippetSpotifyModal');
+      const subtitle = document.getElementById('postSnippetSubtitle');
+      const link = document.getElementById('postSnippetOpenLink');
+
+      subtitle.textContent = `You finished the preview of “${trackName || 'this track'}”${artistName ? ` by ${artistName}` : ''}. Would you like to open it in Spotify?`;
+      link.href = `https://open.spotify.com/track/${encodeURIComponent(spotifyId)}`;
+      modal.classList.remove('hidden');
+    }
+
+    function closePostSnippetModal() {
+      document.getElementById('postSnippetSpotifyModal').classList.add('hidden');
+    }
+
+    // Listen to Spotify embed postMessage playback updates so once a snippet finishes,
+    // we ask the user if they want to open Spotify instead of relying on Spotify's download prompt
+    window.addEventListener('message', event => {
+      if (!event.origin || !event.origin.includes('spotify.com')) return;
+
+      let msg = event.data;
+      if (typeof msg === 'string') {
+        try {
+          msg = JSON.parse(msg);
+        } catch (e) {
+          return;
+        }
+      }
+      if (!msg || msg.type !== 'playback_update' || !msg.payload) return;
+
+      const iframes = document.querySelectorAll('iframe[data-spotify-id]');
+      let matchedIframe = null;
+      for (const frame of iframes) {
+        if (frame.contentWindow === event.source) {
+          matchedIframe = frame;
+          break;
+        }
+      }
+      if (!matchedIframe) return;
+
+      const spotifyId = matchedIframe.dataset.spotifyId;
+      const trackName = matchedIframe.dataset.trackName || 'this track';
+      const artistName = matchedIframe.dataset.artistName || '';
+      const { position, duration, isPaused } = msg.payload;
+
+      const prev = activePlaybackState.get(spotifyId) || { wasPlaying: false, maxPos: 0 };
+      const posNum = Number(position) || 0;
+      const durNum = Number(duration) || 0;
+
+      if (!isPaused && posNum > 0) {
+        prev.wasPlaying = true;
+        if (posNum > prev.maxPos) prev.maxPos = posNum;
+        if (posNum < 2500) {
+          snippetPromptedTrackIds.delete(spotifyId);
+        }
+      }
+
+      const reachedEnd = durNum > 0 && (
+        isPaused && prev.wasPlaying && (posNum >= durNum - 750 || (posNum === 0 && prev.maxPos >= durNum - 1500))
+      );
+
+      if (reachedEnd && !snippetPromptedTrackIds.has(spotifyId)) {
+        snippetPromptedTrackIds.add(spotifyId);
+        prev.wasPlaying = false;
+        prev.maxPos = 0;
+        openPostSnippetModal(spotifyId, trackName, artistName);
+      }
+
+      activePlaybackState.set(spotifyId, prev);
+    });
 
     function handleModalBackdropClick(e) {
       if (e.target.id === 'trackModal') {
@@ -1136,6 +1259,7 @@
 
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
+        closePostSnippetModal();
         closeTrackModal();
         closePlaylistDropdown();
       }
