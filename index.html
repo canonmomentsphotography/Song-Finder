@@ -437,6 +437,7 @@
     const durationCache = new Map();
     const snippetPromptedTrackIds = new Set();
     const activePlaybackState = new Map();
+    const playingFrames = new Set(); // Spotify embeds currently playing (only one allowed at a time)
 
     // Format milliseconds to M:SS
     function formatDurationMs(ms) {
@@ -1206,6 +1207,22 @@
       const trackName = matchedIframe.dataset.trackName || 'this track';
       const artistName = matchedIframe.dataset.artistName || '';
       const { position, duration, isPaused } = msg.payload;
+
+      // Only one snippet at a time: when this embed starts playing, pause every other one
+      if (isPaused === false) {
+        playingFrames.add(matchedIframe);
+        playingFrames.forEach(frame => {
+          if (frame === matchedIframe) return;
+          if (frame.isConnected && frame.contentWindow) {
+            try {
+              frame.contentWindow.postMessage({ command: 'pause' }, 'https://open.spotify.com');
+            } catch (e) { /* ignore */ }
+          }
+          playingFrames.delete(frame);
+        });
+      } else if (isPaused === true) {
+        playingFrames.delete(matchedIframe);
+      }
 
       const prev = activePlaybackState.get(spotifyId) || { wasPlaying: false, maxPos: 0 };
       const posNum = Number(position) || 0;
