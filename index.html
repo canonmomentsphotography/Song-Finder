@@ -3,255 +3,1738 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Spotify Library & Memorable Lines</title>
+  <title>Spotify Library Tracker</title>
+  <!-- Load Tailwind CSS for clean responsive layout and utility styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Plus Jakarta Sans, Inter, and JetBrains Mono for editorial studio portal typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <!-- PapaParse for reliable CSV parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <style>
     :root {
-      --bg: #0d1015;
-      --surface: #151a22;
-      --surface-2: #1c232e;
-      --border: rgba(255, 255, 255, 0.09);
-      --text: #f3f6fa;
-      --muted: #9aa6b8;
-      --accent: #1db954;
-      --gold: #f5b942;
-      --gold-bg: rgba(245, 185, 66, 0.14);
-    }
-
-    * {
-      box-sizing: border-box;
+      --bg-obsidian-black: #08080a;
+      --surface-obsidian: #121216;
+      --surface-elevated: #18181e;
+      --border-subtle: #24221d;
+      --text-crisp: #f5f4f0;
+      --text-muted: #9a968c;
+      --accent-gold: rgba(212, 175, 55, 0.72);
+      --accent-champagne: rgba(243, 208, 107, 0.85);
+      --accent-gold-tint: rgba(212, 175, 55, 0.08);
+      --accent-gold-tint-hover: rgba(212, 175, 55, 0.18);
+      --accent-gold-border: rgba(212, 175, 55, 0.22);
     }
 
     body {
-      margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-obsidian-black);
+      color: var(--text-crisp);
+      -webkit-font-smoothing: antialiased;
     }
 
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      backdrop-filter: blur(12px);
-      background: rgba(13, 16, 21, 0.88);
-      border-bottom: 1px solid var(--border);
-      padding: 16px 24px;
+    h1, h2, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
     }
 
-    .header-inner {
-      max-width: 1180px;
-      margin: 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
+    .font-mono-id {
+      font-family: 'JetBrains Mono', monospace;
     }
 
-    h1 {
-      margin: 0;
-      font-size: 1.25rem;
-      letter-spacing: -0.01em;
-    }
-
-    .meta-sub {
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    .controls {
-      max-width: 1180px;
-      margin: 20px auto 12px;
-      padding: 0 24px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-
-    input[type="search"],
-    select,
-    button {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 0.92rem;
-    }
-
-    input[type="search"] {
-      flex: 1 1 240px;
-    }
-
-    button {
-      cursor: pointer;
-      font-weight: 600;
-      transition: background 0.15s ease, border-color 0.15s ease;
-    }
-
-    button:hover {
-      background: var(--surface-2);
-      border-color: rgba(255, 255, 255, 0.22);
-    }
-
-    button.primary {
-      background: var(--accent);
-      color: #08130c;
-      border-color: transparent;
-    }
-
-    button.primary:hover {
-      filter: brightness(1.06);
-    }
-
-    button.active-filter {
-      background: var(--gold-bg);
-      border-color: var(--gold);
-      color: var(--gold);
-    }
-
-    .status-bar {
-      max-width: 1180px;
-      margin: 0 auto 16px;
-      padding: 0 24px;
-      font-size: 0.88rem;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .grid {
-      max-width: 1180px;
-      margin: 0 auto 48px;
-      padding: 0 24px;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-      gap: 14px;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      cursor: pointer;
-      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
-    }
-
-    .card:hover {
-      transform: translateY(-2px);
-      background: var(--surface-2);
-      border-color: rgba(255, 255, 255, 0.2);
-    }
-
-    .track-title {
-      font-weight: 700;
-      font-size: 1rem;
-    }
-
-    .track-artist {
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-
-    .badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 2px;
-    }
-
-    .badge {
-      font-size: 0.76rem;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--muted);
-    }
-
-    .badge.has-line {
-      background: var(--gold-bg);
-      color: var(--gold);
-      font-weight: 600;
-    }
-
-    .line-preview {
-      margin-top: 4px;
-      font-size: 0.86rem;
-      color: #e6ecf5;
-      border-left: 2px solid var(--gold);
-      padding-left: 10px;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    /* Full-screen detail modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: rgba(5, 7, 10, 0.86);
-      backdrop-filter: blur(8px);
+    /* Hide scrollbar on horizontal playlist pill bar while maintaining touch scrolling */
+    .no-scrollbar::-webkit-scrollbar {
       display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
 
-    .modal-backdrop.open {
-      display: flex;
+    /* Elevated obsidian portal card */
+    .portal-card {
+      background-color: var(--surface-obsidian);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
     }
 
-    .modal {
-      width: 100%;
-      max-width: 660px;
-      max-height: 90vh;
-      overflow-y: auto;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+    .track-card {
+      background-color: var(--surface-obsidian);
+      border: 1px solid var(--border-subtle);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
     }
 
-    .modal-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
+    .track-card:hover {
+      background-color: var(--surface-elevated);
+      border-color: rgba(212, 175, 55, 0.35);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(212, 175, 55, 0.1);
+      transform: translateY(-1px);
     }
 
-    .modal h2 {
-      margin: 0;
-      font-size: 1.35rem;
+    /* Translucent frosted glass gold pills & badges */
+    .gold-glass-pill {
+      background-color: rgba(212, 175, 55, 0.08);
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      color: rgba(243, 208, 107, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
 
-    .memorable-box {
-      background: var(--gold-bg);
-      border: 1px solid rgba(245, 185, 66, 0.35);
-      border-radius: 12px;
-      padding: 14px 16px;
+    .gold-glass-pill-active {
+      background-color: rgba(212, 175, 55, 0.22);
+      border: 1px solid rgba(212, 175, 55, 0.42);
+      color: rgba(243, 208, 107, 0.95);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 0 16px rgba(212, 175, 55, 0.08);
     }
 
-    .memorable-label {
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--gold);
-      font-weight: 700;
-      margin-bottom: 6px;
+    /* Full-width custom dropdown styling */
+    .custom-dropdown-trigger {
+      background-color: rgba(8, 8, 10, 0.92);
+      border: 1px solid rgba(212, 175, 55, 0.24);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
     }
 
-    .memorable-text {
-      margin
+    .custom-dropdown-trigger:hover {
+      border-color: rgba(212, 175, 55, 0.42);
+      background-color: rgba(212, 175, 55, 0.05);
+    }
+
+    .custom-dropdown-trigger.is-open {
+      border-color: rgba(212, 175, 55, 0.55);
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1), 0 8px 24px rgba(0, 0, 0, 0.65);
+      background-color: rgba(18, 18, 22, 0.96);
+    }
+
+    .custom-dropdown-menu {
+      background-color: #111115;
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(212, 175, 55, 0.08);
+    }
+
+    /* Custom subtle gold scrollbar inside dropdown */
+    .custom-dropdown-menu::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-dropdown-menu::-webkit-scrollbar-track {
+      background: rgba(8, 8, 10, 0.6);
+      border-radius: 8px;
+    }
+    .custom-dropdown-menu::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.25);
+      border-radius: 8px;
+    }
+    .custom-dropdown-menu::-webkit-scrollbar-thumb:hover {
+      background: rgba(212, 175, 55, 0.45);
+    }
+
+    /* Full-screen song detail modal overlay */
+    .detail-fullscreen-backdrop {
+      background: radial-gradient(circle at top center, rgba(212, 175, 55, 0.12), rgba(8, 8, 10, 0.97) 58%);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-[#d4af37]/20 selection:text-[#f3d06b]/90">
+
+  <!-- Top Portal Navigation / Sync Status Strip -->
+  <header class="border-b border-[#24221d] bg-[#08080a]/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-[#d4af37]/70 shadow-[0_0_8px_rgba(212,175,55,0.4)] inline-block"></span>
+        <span class="text-xs font-semibold tracking-widest uppercase text-[#9a968c]">Spotify Song Search Portal</span>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Live Sync Status Pill -->
+        <div id="syncBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#121216]/80 backdrop-blur-md text-[#9a968c] border border-[#24221d]">
+          <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-[#d4af37]/75 animate-pulse"></span>
+          <span id="syncText">Connecting...</span>
+        </div>
+
+        <!-- Refresh Live Sheet Button -->
+        <button
+          id="refreshBtn"
+          type="button"
+          onclick="loadLibraryData(true)"
+          title="Re-fetch latest rows from Google Sheets"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#121216]/80 hover:bg-[#d4af37]/[0.1] backdrop-blur-md text-[#f5f4f0]/90 border border-[#24221d] hover:border-[#d4af37]/30 transition active:scale-95 cursor-pointer"
+        >
+          <svg id="refreshIcon" class="w-3.5 h-3.5 text-[#d4af37]/80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">Refresh Sheet</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Portal Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+
+    <!-- Centered Studio Portal Header -->
+    <section class="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+      <div class="gold-glass-pill inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[11px] font-semibold tracking-widest uppercase mb-4">
+        <svg class="w-3.5 h-3.5 text-[#d4af37]/80" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.72 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+        </svg>
+        <span>Spotify Song Search Portal</span>
+      </div>
+
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-[#f5f4f0] mb-3">
+        Spotify Library Tracker
+      </h1>
+      <p class="text-sm sm:text-base text-[#9a968c] leading-relaxed">
+        Search by track title, artist, album, or Spotify ID to verify playlist placement and memorable lines across your synced library.
+      </p>
+
+      <!-- Minimal Translucent Gold Stats Strip -->
+      <div class="mt-5 inline-flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs text-[#9a968c]">
+        <span class="gold-glass-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full">
+          <strong id="statTracks" class="text-[#f3d06b]/95 font-semibold">—</strong>
+          <span id="statTracksLabel">Unique Songs</span>
+        </span>
+        <span class="gold-glass-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full">
+          <strong id="statPlaylists" class="text-[#f3d06b]/95 font-semibold">10</strong>
+          <span>Tracked Playlists</span>
+        </span>
+        <span class="gold-glass-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full">
+          <strong id="statLines" class="text-[#f3d06b]/95 font-semibold">0</strong>
+          <span>Saved Lines</span>
+        </span>
+        <span class="gold-glass-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full">
+          <span>Updated</span>
+          <strong id="statUpdated" class="text-[#f3d06b]/95 font-semibold">Just now</strong>
+        </span>
+      </div>
+    </section>
+
+    <!-- Studio Portal Lookup & Filter Card -->
+    <section class="portal-card rounded-2xl p-4 sm:p-5 mb-6">
+      <!-- Search Input Box -->
+      <div class="relative w-full">
+        <div class="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-[#d4af37]/75">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+        </div>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Search song name, artist, album, or Spotify ID..."
+          autocomplete="off"
+          class="w-full pl-10 pr-10 py-3 sm:py-3.5 rounded-xl bg-[#08080a] border border-[#24221d] text-sm sm:text-base text-[#f5f4f0] placeholder-[#9a968c]/70 focus:outline-none focus:border-[#d4af37]/50 focus:ring-2 focus:ring-[#d4af37]/15 transition"
+        />
+        <button
+          type="button"
+          id="clearSearchBtn"
+          onclick="clearSearch()"
+          aria-label="Clear search"
+          class="hidden absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#9a968c] hover:text-[#f3d06b] cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Full-Width Custom Playlist Dropdown Directly Under Search Box -->
+      <div class="mt-4 pt-4 border-t border-[#24221d]">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <label id="playlistDropdownLabel" class="text-[11px] font-semibold uppercase tracking-wider text-[#9a968c]">
+            Filter by Playlist
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-xs text-[#9a968c] hover:text-[#f5f4f0] cursor-pointer select-none">
+            <input type="checkbox" id="groupDuplicatesToggle" checked class="rounded border-[#24221d] bg-[#08080a] accent-[#d4af37]/80 focus:ring-[#d4af37]/30" />
+            <span>Combine multi-playlist tracks</span>
+          </label>
+        </div>
+
+        <div id="playlistDropdownWrapper" class="relative w-full">
+          <!-- Large Full-Width Dropdown Button -->
+          <button
+            type="button"
+            id="playlistDropdownBtn"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-labelledby="playlistDropdownLabel playlistSelectedName"
+            onclick="togglePlaylistDropdown()"
+            class="custom-dropdown-trigger w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl text-left cursor-pointer focus:outline-none"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="gold-glass-pill w-8 h-8 rounded-lg flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4 text-[#f3d06b]/90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                </svg>
+              </span>
+              <div class="min-w-0">
+                <div id="playlistSelectedName" class="text-sm sm:text-base font-semibold text-[#f3d06b]/95 truncate">
+                  All Playlists
+                </div>
+                <div id="playlistSelectedSub" class="text-[11px] text-[#9a968c] truncate">
+                  Showing mixed tracks across every synced playlist
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span id="playlistSelectedCount" class="gold-glass-pill px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                —
+              </span>
+              <svg id="playlistDropdownChevron" class="w-4 h-4 text-[#f3d06b]/85 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </div>
+          </button>
+
+          <!-- Floating Gold Dropdown List -->
+          <div
+            id="playlistDropdownMenu"
+            role="listbox"
+            aria-labelledby="playlistDropdownLabel"
+            class="custom-dropdown-menu hidden absolute left-0 right-0 mt-2 max-h-80 overflow-y-auto rounded-xl p-1.5 z-40"
+          ></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Summary & View Switcher Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <p id="resultsSummary" class="text-xs sm:text-sm font-medium text-[#9a968c]">
+        Loading library...
+      </p>
+
+      <div class="inline-flex items-center p-1 rounded-xl bg-[#121216] border border-[#24221d]">
+        <button
+          type="button"
+          id="viewCardsBtn"
+          onclick="setViewMode('cards')"
+          class="gold-glass-pill-active inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
+          <span>Cards</span>
+        </button>
+        <button
+          type="button"
+          id="viewTableBtn"
+          onclick="setViewMode('table')"
+          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium text-[#9a968c] hover:text-[#f5f4f0] border border-transparent transition cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <span>Table</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Cards Container (2 cards per row on laptop/desktop) -->
+    <section id="cardsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4"></section>
+
+    <!-- Table Container (Hidden by Default) -->
+    <section id="tableContainer" class="hidden portal-card rounded-2xl overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-[#24221d] bg-[#0e0e12] text-[11px] font-semibold uppercase tracking-wider text-[#9a968c]">
+              <th class="py-3.5 px-4">Track Name</th>
+              <th class="py-3.5 px-4 min-w-[230px]">Playlist Placement</th>
+              <th class="py-3.5 px-4">Artist Name</th>
+              <th class="py-3.5 px-4">Album</th>
+              <th class="py-3.5 px-4 text-right">Spotify ID</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-[#24221d] text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden portal-card rounded-2xl p-10 text-center my-4">
+      <p class="text-base font-semibold text-[#f5f4f0] mb-1">No matching songs found</p>
+      <p class="text-xs sm:text-sm text-[#9a968c] mb-4">Try adjusting your search query or switching back to All Playlists.</p>
+      <button
+        type="button"
+        onclick="resetAllFilters()"
+        class="gold-glass-pill inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold hover:bg-[#d4af37]/20 transition cursor-pointer"
+      >
+        Reset Filters
+      </button>
+    </div>
+
+    <!-- Show More Button -->
+    <div id="loadMoreWrapper" class="hidden mt-6 text-center">
+      <button
+        type="button"
+        onclick="showMoreResults()"
+        class="gold-glass-pill inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold hover:bg-[#d4af37]/20 transition cursor-pointer"
+      >
+        <span>Show More Tracks</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-[#24221d] py-5 px-4 text-center text-xs text-[#9a968c]">
+    <span id="footerModeNote">Source: Published Google Sheet CSV</span>
+  </footer>
+
+  <!-- Copy Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none translate-y-16 opacity-0 transition-all duration-200 px-4 py-2.5 rounded-xl bg-[#18181e]/95 border border-[#d4af37]/35 shadow-xl text-xs font-medium text-[#f3d06b]"
+  >
+    <span id="toastText">Copied!</span>
+  </div>
+
+  <!-- Full-Screen Song Detail Overlay Modal -->
+  <div
+    id="songDetailModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="detailTrackTitle"
+    onclick="if (event.target === this) closeSongDetailModal();"
+    class="detail-fullscreen-backdrop hidden fixed inset-0 z-50 overflow-y-auto p-4 sm:p-8 flex items-center justify-center"
+  >
+    <div class="portal-card w-full max-w-4xl rounded-3xl p-5 sm:p-8 border border-[#d4af37]/30 relative my-auto">
+      <!-- Top Bar with Close Button -->
+      <div class="flex items-center justify-between gap-4 pb-5 mb-6 border-b border-[#24221d]">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#d4af37]/80"></span>
+          <span class="text-xs font-semibold uppercase tracking-widest text-[#9a968c]">Song Details</span>
+        </div>
+        <button
+          type="button"
+          onclick="closeSongDetailModal()"
+          class="gold-glass-pill inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold hover:bg-[#d4af37]/20 transition cursor-pointer"
+        >
+          <span>Close</span>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Main Two-Column Detail Layout -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-start mb-6">
+        <!-- Cover Art Column -->
+        <div class="md:col-span-5 flex flex-col items-center">
+          <div class="w-full aspect-square max-w-[320px] rounded-2xl overflow-hidden border border-[#d4af37]/25 bg-[#08080a] relative flex items-center justify-center shadow-2xl">
+            <img
+              id="detailCoverImg"
+              alt="Song cover art"
+              class="hidden w-full h-full object-cover"
+            />
+            <div id="detailCoverPlaceholder" class="flex flex-col items-center justify-center text-center p-6">
+              <svg id="detailCoverSpinner" class="w-9 h-9 text-[#d4af37]/75 mb-3 animate-spin" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <circle cx="12" cy="12" r="2.5" />
+              </svg>
+              <p id="detailCoverStatus" class="text-xs font-medium text-[#9a968c]">Finding cover art...</p>
+            </div>
+          </div>
+          <p id="detailCoverSource" class="mt-2.5 text-[11px] text-[#9a968c] text-center min-h-[16px]"></p>
+
+          <!-- Memorable Line Right Under Song Cover -->
+          <div
+            id="detailMemorableLineBox"
+            class="mt-3 w-full max-w-[320px] rounded-xl bg-[#08080a]/90 border border-[#d4af37]/25 px-4 py-3 text-center"
+          >
+            <div class="text-[10px] font-semibold uppercase tracking-widest text-[#d4af37]/80 mb-1">
+              Memorable Line
+            </div>
+            <p id="detailMemorableLine" class="text-xs sm:text-sm italic text-[#f5f4f0]/90 leading-relaxed">
+              No lyric line saved for this track yet.
+            </p>
+          </div>
+        </div>
+
+        <!-- Metadata & Playlists Column -->
+        <div class="md:col-span-7 space-y-5">
+          <div id="detailRankRow" class="hidden"></div>
+
+          <div>
+            <h2 id="detailTrackTitle" class="text-2xl sm:text-3xl font-bold text-[#f5f4f0] leading-tight">
+              Track Title
+            </h2>
+            <p id="detailArtistName" class="text-base sm:text-lg font-medium text-[#f3d06b]/90 mt-1">
+              Artist Name
+            </p>
+          </div>
+
+          <!-- Metadata Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div class="rounded-xl bg-[#08080a]/90 border border-[#24221d] p-3.5">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-[#9a968c] mb-1">Album</div>
+              <div id="detailAlbumName" class="text-sm font-medium text-[#f5f4f0] break-words">—</div>
+            </div>
+
+            <div class="rounded-xl bg-[#08080a]/90 border border-[#24221d] p-3.5">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-[#9a968c] mb-1">Duration</div>
+              <div id="detailDuration" class="text-sm font-medium text-[#f5f4f0] break-words">—</div>
+            </div>
+
+            <div class="sm:col-span-2 rounded-xl bg-[#08080a]/90 border border-[#24221d] p-3.5">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-[#9a968c] mb-1">Spotify ID</div>
+              <div class="flex items-center justify-between gap-2">
+                <span id="detailSpotifyId" class="font-mono-id text-xs sm:text-sm text-[#f3d06b]/90 truncate">—</span>
+                <button
+                  type="button"
+                  id="detailCopyIdBtn"
+                  class="gold-glass-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold hover:bg-[#d4af37]/20 transition shrink-0 cursor-pointer"
+                >
+                  Copy
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Playlist Placements -->
+          <div class="rounded-xl bg-[#08080a]/70 border border-[#24221d] p-4">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#9a968c]">Included in Playlists</span>
+              <span id="detailPlaylistCount" class="gold-glass-pill px-2.5 py-0.5 rounded-full text-[11px] font-semibold">0 Playlists</span>
+            </div>
+            <div id="detailPlaylistsList" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Primary Action Row -->
+          <div class="pt-1 flex flex-wrap items-center gap-3">
+            <a
+              id="detailSpotifyLink"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="gold-glass-pill-active inline-flex items-center gap-2 px-5 py-3 rounded-full text-sm font-semibold hover:bg-[#d4af37]/30 transition"
+            >
+              <span>Open in Spotify</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Hint -->
+      <div class="border-t border-[#24221d] pt-4 text-center text-xs text-[#9a968c]">
+        Press <span class="text-[#f3d06b]/85 font-medium">Esc</span> or click <span class="text-[#f3d06b]/85 font-medium">Close</span> to return to your library
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Live published Google Sheet CSV URL (Sheet1 includes Column F: Memorable Lines)
+    const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRQz0xNKiaAgGeeCFCcIi_Ny0Mvv-shhUKEzXBmcryIuKFQUgzaIzfvFg3vBFV8W9SM2iOXu1RsMn8u/pub?output=csv';
+
+    // Exact 10 tracked playlists from user's Apps Script
+    const TRACKED_PLAYLISTS = [
+      'Crismas',
+      'Not so studious beats',
+      'Gc',
+      'BPM SORTED',
+      'Car W Jesse',
+      'Messy beats',
+      'Extended Romantic Vibes',
+      'Sad but meaningful',
+      'My Shazam Tracks',
+      'EGGHEAD'
+    ];
+
+    // Virtual smart playlists powered dynamically from your synced sheet
+    const SMART_PLAYLIST_SEASONAL = '__SMART_SEASONAL__';
+    const SMART_PLAYLIST_NEW_ARRIVALS = '__SMART_NEW_ARRIVALS__';
+
+    // Determine current meteorological season (Northern Hemisphere: Dec 1, Mar 1, Jun 1, Sep 1)
+    function getCurrentSeasonInfo() {
+      const now = new Date();
+      const month = now.getMonth() + 1;
+
+      if (month === 12 || month === 1 || month === 2) {
+        return {
+          name: 'Winter',
+          icon: '❄️',
+          playlistWeights: {
+            'Crismas': 100,
+            'Sad but meaningful': 74,
+            'Not so studious beats': 66,
+            'Extended Romantic Vibes': 62,
+            'EGGHEAD': 45,
+            'My Shazam Tracks': 40,
+            'BPM SORTED': 35,
+            'Gc': 32,
+            'Messy beats': 28,
+            'Car W Jesse': 25
+          },
+          keywords: [
+            'winter', 'snow', 'christmas', 'xmas', 'santa', 'cold', 'december', 'january', 'february',
+            'holiday', 'mistletoe', 'frost', 'ice', 'fireplace', 'cozy', 'silent night', 'jingle',
+            'sleigh', 'reindeer', 'north pole', 'wonderland', 'chill', 'midnight', 'blue'
+          ]
+        };
+      } else if (month === 3 || month === 4 || month === 5) {
+        return {
+          name: 'Spring',
+          icon: '🌸',
+          playlistWeights: {
+            'Not so studious beats': 88,
+            'Extended Romantic Vibes': 82,
+            'My Shazam Tracks': 72,
+            'EGGHEAD': 68,
+            'Gc': 62,
+            'BPM SORTED': 58,
+            'Car W Jesse': 55,
+            'Messy beats': 48,
+            'Sad but meaningful': 40,
+            'Crismas': 5
+          },
+          keywords: [
+            'spring', 'bloom', 'flower', 'blossom', 'rain', 'april', 'may', 'march', 'sunshine',
+            'morning', 'fresh', 'garden', 'green', 'breeze', 'petal', 'sky', 'awake', 'new', 'sweet',
+            'soleil', 'sun', 'daisy', 'rose', 'light'
+          ]
+        };
+      } else if (month === 6 || month === 7 || month === 8) {
+        return {
+          name: 'Summer',
+          icon: '☀️',
+          playlistWeights: {
+            'Car W Jesse': 96,
+            'BPM SORTED': 90,
+            'Gc': 84,
+            'Messy beats': 80,
+            'My Shazam Tracks': 74,
+            'Extended Romantic Vibes': 64,
+            'Not so studious beats': 52,
+            'EGGHEAD': 48,
+            'Sad but meaningful': 28,
+            'Crismas': 5
+          },
+          keywords: [
+            'summer', 'sun', 'heat', 'hot', 'beach', 'ocean', 'wave', 'july', 'august', 'june',
+            'party', 'night', 'drive', 'car', 'coast', 'island', 'tropical', 'sunset', 'paradise',
+            'gold', 'shine', 'dance', 'pool', 'california', 'miami', 'vibe', 'skate', 'smooth'
+          ]
+        };
+      } else {
+        return {
+          name: 'Autumn',
+          icon: '🍂',
+          playlistWeights: {
+            'Sad but meaningful': 94,
+            'Extended Romantic Vibes': 88,
+            'Not so studious beats': 84,
+            'EGGHEAD': 74,
+            'My Shazam Tracks': 64,
+            'Car W Jesse': 56,
+            'Gc': 50,
+            'BPM SORTED': 46,
+            'Messy beats': 42,
+            'Crismas': 22
+          },
+          keywords: [
+            'autumn', 'fall', 'october', 'november', 'september', 'leaf', 'leaves', 'amber', 'gold',
+            'golden', 'sweater', 'rain', 'shadow', 'ghost', 'moon', 'dusk', 'twilight', 'fade',
+            'memory', 'memories', 'nostalgia', 'velvet', 'brown', 'warm', 'coffee', 'wood'
+          ]
+        };
+      }
+    }
+
+    // Score how closely an entry matches the current season (higher = closer match)
+    function computeSeasonalScore(entry, seasonInfo) {
+      let playlistScore = 0;
+      entry.playlists.forEach((pl, idx) => {
+        const w = seasonInfo.playlistWeights[pl] ?? 50;
+        playlistScore += idx === 0 ? w : w * 0.22;
+      });
+
+      const searchableText = `${entry.trackName} ${entry.artistName} ${entry.album} ${entry.playlists.join(' ')}`.toLowerCase();
+      let keywordHits = 0;
+      seasonInfo.keywords.forEach(kw => {
+        if (searchableText.includes(kw)) {
+          keywordHits += 1;
+        }
+      });
+
+      const keywordBoost = Math.min(keywordHits * 15, 45);
+      const multiPlaylistBonus = Math.min(entry.playlists.length * 2.5, 10);
+
+      return Math.round((playlistScore + keywordBoost + multiPlaylistBonus) * 10) / 10;
+    }
+
+    // Graceful fallback dataset used ONLY if sandboxed iframe blocks external CSV fetch
+    const FALLBACK_SAMPLE_DATA = [
+      { 'Track Name': 'Suivre le soleil', 'Artist Name': 'Vanille', 'Album': 'Suivre le soleil', 'Playlist Name': 'Not so studious beats', 'Spotify - id': '0X69x8669422749532100' },
+      { 'Track Name': 'Human Nature', 'Artist Name': 'Michael Jackson', 'Album': 'Thriller', 'Playlist Name': 'Not so studious beats', 'Spotify - id': '5862749102348571928374' },
+      { 'Track Name': 'Skate', 'Artist Name': 'Bruno Mars, Anderson .Paak, Silk Sonic', 'Album': 'An Evening With Silk Sonic', 'Playlist Name': 'EGGHEAD', 'Spotify - id': '2sXf2JdbB2GlNju00kw9WE' },
+      { 'Track Name': 'Smooth Operator - Single Version', 'Artist Name': 'Sade', 'Album': 'Diamond Life', 'Playlist Name': 'BPM SORTED', 'Spotify - id': '1Hv1VTm8zeOeybub15mA2U' },
+      { 'Track Name': 'Santa Baby', 'Artist Name': 'Laufey', 'Album': 'A Very Laufey Holiday', 'Playlist Name': 'Crismas', 'Spotify - id': '4829104829104829104829' },
+      { 'Track Name': 'From The Start', 'Artist Name': 'Laufey', 'Album': 'Bewitched', 'Playlist Name': 'Extended Romantic Vibes', 'Spotify - id': '1VP33s6p22001928374655' }
+    ];
+
+    let rawRows = [];
+    let selectedPlaylist = '';
+    let isDropdownOpen = false;
+    let focusedOptionIndex = -1;
+    let viewMode = 'cards';
+    let visibleLimit = 60;
+    let shuffleSeed = Math.floor(Math.random() * 1000000) + 1;
+    let currentRenderedItems = [];
+    let activeModalItem = null;
+    let activeCoverRequestToken = 0;
+
+    const coverArtCache = new Map();
+    const trackMetaCache = new Map();
+    const sheetMemorableLinesById = new Map();
+    const sheetMemorableLinesByTitleArtist = new Map();
+
+    // Known lyrics for featured tracks; tracks without saved/known lines show a clear fallback note
+    const KNOWN_MEMORABLE_LINES = {
+      'human nature|michael jackson': '“If they say why, why, tell ’em that it’s human nature.”',
+      'skate|bruno mars': '“If bein’ fine was a crime, girl, they’d lock your lil’ fine ass up in a tower.”',
+      'smooth operator|sade': '“His eyes are like angels, but his heart is cold.”',
+      'santa baby|laufey': '“Santa baby, just slip a sable under the tree, for me.”',
+      'from the start|laufey': '“Listening to you harp on ’bout some new soulmate—she’s so perfect, blah, blah, blah.”',
+      'suivre le soleil|vanille': '“Si tu suivais le soleil juste pour changer de peau.”'
+    };
+
+    function normalizeTitleArtistKey(trackName, artistName) {
+      const cleanTitle = (trackName || '')
+        .replace(/\s*[-–—(（\[【].*$/, '')
+        .trim()
+        .toLowerCase();
+      const primaryArtist = (artistName || '')
+        .split(',')[0]
+        .replace(/\s*[-–—(（\[【].*$/, '')
+        .trim()
+        .toLowerCase();
+      return `${cleanTitle}|${primaryArtist}`;
+    }
+
+    function getMemorableLineForTrack(item) {
+      if (!item) return 'No lyric line saved for this track yet.';
+
+      if (item.memorableLine) {
+        return item.memorableLine;
+      }
+
+      if (item.spotifyId) {
+        const byId = sheetMemorableLinesById.get(String(item.spotifyId).trim().toLowerCase());
+        if (byId) return byId;
+      }
+
+      const key = normalizeTitleArtistKey(item.trackName, item.artistName);
+      const byMeta = sheetMemorableLinesByTitleArtist.get(key);
+      if (byMeta) return byMeta;
+
+      if (KNOWN_MEMORABLE_LINES[key]) {
+        return KNOWN_MEMORABLE_LINES[key];
+      }
+
+      return 'No lyric line saved for this track yet.';
+    }
+
+    function updateSavedLinesCounter(entries) {
+      const statLines = document.getElementById('statLines');
+      if (!statLines) return;
+      const list = Array.isArray(entries) ? entries : [];
+      const count = list.filter(entry => Boolean(entry.memorableLine)).length;
+      statLines.textContent = count.toLocaleString();
+    }
+
+    function extractLineFromRowMap(lowerMap) {
+      const candidateKeys = [
+        'memorable lyrics',
+        'memorable_lyrics',
+        'memorable line',
+        'memorable_line',
+        'memorable lines',
+        'memorable_lines',
+        'lyric line',
+        'lyric_line',
+        'lyrics',
+        'lyric',
+        'line',
+        'quote'
+      ];
+
+      for (const key of candidateKeys) {
+        if (lowerMap[key] !== undefined && lowerMap[key] !== null) {
+          const val = String(lowerMap[key]).trim();
+          if (val) return val;
+        }
+      }
+
+      for (const [k, v] of Object.entries(lowerMap)) {
+        if (['track name', 'artist name', 'spotify - id', 'spotify id'].includes(k)) {
+          continue;
+        }
+        if (/lyric|memorable|line|quote/i.test(k)) {
+          const val = String(v ?? '').trim();
+          if (val) return val;
+        }
+      }
+
+      return '';
+    }
+
+    // Format duration from milliseconds, seconds, or existing m:ss strings into m:ss
+    function formatDurationValue(rawDuration) {
+      if (rawDuration === undefined || rawDuration === null || rawDuration === '') return '';
+      const str = String(rawDuration).trim();
+      if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(str)) return str;
+
+      const numeric = Number(str.replace(/[^0-9.]/g, ''));
+      if (!Number.isFinite(numeric) || numeric <= 0) return '';
+
+      const totalSeconds = numeric >= 10000
+        ? Math.round(numeric / 1000)
+        : Math.round(numeric);
+
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = totalSeconds % 60;
+      return `${mins}:${String(secs).padStart(2, '0')}`;
+    }
+
+    // Deterministic seeded PRNG (Mulberry32) so "All Playlists" stays mixed consistently while typing/paging
+    function getSeededRandom(seed) {
+      let t = seed >>> 0;
+      return function() {
+        t += 0x6D2B79F5;
+        let r = Math.imul(t ^ (t >>> 15), 1 | t);
+        r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+        return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function shuffleEntriesWithSeed(list, seed) {
+      const arr = [...list];
+      const rng = getSeededRandom(seed);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // Initialize UI controls on page load
+    document.addEventListener('DOMContentLoaded', () => {
+      renderPlaylistDropdown();
+      loadLibraryData(false);
+
+      const searchInput = document.getElementById('searchInput');
+      searchInput.addEventListener('input', () => {
+        visibleLimit = 60;
+        document.getElementById('clearSearchBtn').classList.toggle('hidden', !searchInput.value);
+        filterAndRender();
+      });
+
+      document.getElementById('groupDuplicatesToggle').addEventListener('change', () => {
+        visibleLimit = 60;
+        renderPlaylistDropdown();
+        filterAndRender();
+      });
+
+      // Close custom dropdown when clicking outside
+      document.addEventListener('click', (e) => {
+        const wrapper = document.getElementById('playlistDropdownWrapper');
+        if (wrapper && !wrapper.contains(e.target) && isDropdownOpen) {
+          closePlaylistDropdown();
+        }
+      });
+
+      // Keyboard navigation for custom dropdown and detail modal
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isSongDetailModalOpen()) {
+          e.preventDefault();
+          closeSongDetailModal();
+          return;
+        }
+
+        if (!isDropdownOpen) return;
+        const options = getAllDropdownOptions();
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closePlaylistDropdown();
+          document.getElementById('playlistDropdownBtn').focus();
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          focusedOptionIndex = (focusedOptionIndex + 1) % options.length;
+          highlightFocusedOption();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          focusedOptionIndex = (focusedOptionIndex - 1 + options.length) % options.length;
+          highlightFocusedOption();
+        } else if (e.key === 'Enter' && focusedOptionIndex >= 0 && options[focusedOptionIndex]) {
+          e.preventDefault();
+          selectPlaylist(options[focusedOptionIndex].value);
+        }
+      });
+    });
+
+    // Helper returning all dropdown options with live counts
+    function getAllDropdownOptions() {
+      const groupDuplicates = document.getElementById('groupDuplicatesToggle').checked;
+      const baseEntries = buildDisplayEntries(rawRows, groupDuplicates);
+      const totalCount = baseEntries.length;
+      const seasonInfo = getCurrentSeasonInfo();
+
+      const extraPlaylists = [...new Set(rawRows.map(r => r.playlistName).filter(Boolean))]
+        .filter(name => !TRACKED_PLAYLISTS.includes(name));
+      const orderedPlaylists = [...TRACKED_PLAYLISTS, ...extraPlaylists];
+
+      return [
+        {
+          value: '',
+          label: 'All Playlists',
+          sub: 'Mixed tracks across every synced playlist',
+          count: totalCount,
+          badgeIcon: ''
+        },
+        {
+          value: SMART_PLAYLIST_SEASONAL,
+          label: `${seasonInfo.name} Seasonal Mix`,
+          sub: `Auto-ranked #1 to #${totalCount.toLocaleString()} for ${seasonInfo.name}`,
+          count: totalCount,
+          badgeIcon: seasonInfo.icon
+        },
+        {
+          value: SMART_PLAYLIST_NEW_ARRIVALS,
+          label: 'New Arrivals',
+          sub: 'Ordered by most recently added to your library',
+          count: totalCount,
+          badgeIcon: '✨'
+        },
+        ...orderedPlaylists.map(pl => {
+          const count = baseEntries.filter(entry => entry.playlists.includes(pl)).length;
+          return {
+            value: pl,
+            label: pl,
+            sub: 'Synced Spotify playlist',
+            count,
+            badgeIcon: ''
+          };
+        })
+      ];
+    }
+
+    // Build and update the full-width custom dropdown UI
+    function renderPlaylistDropdown() {
+      const options = getAllDropdownOptions();
+      const activeOpt = options.find(o => o.value === selectedPlaylist) || options[0];
+
+      document.getElementById('playlistSelectedName').textContent = activeOpt.badgeIcon
+        ? `${activeOpt.badgeIcon} ${activeOpt.label}`
+        : activeOpt.label;
+      document.getElementById('playlistSelectedSub').textContent = activeOpt.sub;
+      document.getElementById('playlistSelectedCount').textContent = rawRows.length
+        ? `${activeOpt.count.toLocaleString()} ${activeOpt.count === 1 ? 'song' : 'songs'}`
+        : '—';
+
+      const menu = document.getElementById('playlistDropdownMenu');
+      menu.innerHTML = options.map((opt, idx) => {
+        const isSelected = opt.value === selectedPlaylist;
+        const isSmart = opt.value === SMART_PLAYLIST_SEASONAL || opt.value === SMART_PLAYLIST_NEW_ARRIVALS;
+        const dividerAfter = idx === 2 ? 'mb-1.5 pb-2 border-b border-[#24221d]' : '';
+        return `
+          <button
+            type="button"
+            role="option"
+            data-option-idx="${idx}"
+            aria-selected="${isSelected}"
+            onclick="selectPlaylist('${escapeAttr(opt.value)}')"
+            class="dropdown-option-item w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg text-left transition cursor-pointer ${dividerAfter} ${
+              isSelected
+                ? 'bg-[#d4af37]/20 text-[#f3d06b] border border-[#d4af37]/35'
+                : 'text-[#f5f4f0]/90 hover:bg-[#d4af37]/10 hover:text-[#f3d06b] border border-transparent'
+            }"
+          >
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-4 h-4 flex items-center justify-center shrink-0 text-[#f3d06b]">
+                ${isSelected ? `
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                ` : isSmart ? `
+                  <span class="text-xs leading-none">${opt.badgeIcon}</span>
+                ` : `
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#d4af37]/35"></span>
+                `}
+              </span>
+              <div class="min-w-0">
+                <div class="text-sm font-medium truncate">${escapeHtml(opt.label)}</div>
+                ${isSmart ? `<div class="text-[11px] text-[#9a968c] truncate">${escapeHtml(opt.sub)}</div>` : ''}
+              </div>
+            </div>
+            <span class="text-xs font-medium px-2.5 py-0.5 rounded-full shrink-0 ${
+              isSelected
+                ? 'bg-[#d4af37]/25 text-[#f3d06b]'
+                : 'bg-[#1c1b18] text-[#9a968c]'
+            }">
+              ${rawRows.length ? opt.count.toLocaleString() : '—'}
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function togglePlaylistDropdown() {
+      if (isDropdownOpen) {
+        closePlaylistDropdown();
+      } else {
+        openPlaylistDropdown();
+      }
+    }
+
+    function openPlaylistDropdown() {
+      isDropdownOpen = true;
+      const btn = document.getElementById('playlistDropdownBtn');
+      const menu = document.getElementById('playlistDropdownMenu');
+      const chevron = document.getElementById('playlistDropdownChevron');
+
+      btn.classList.add('is-open');
+      btn.setAttribute('aria-expanded', 'true');
+      menu.classList.remove('hidden');
+      chevron.classList.add('rotate-180');
+
+      const options = getAllDropdownOptions();
+      focusedOptionIndex = options.findIndex(o => o.value === selectedPlaylist);
+      highlightFocusedOption();
+    }
+
+    function closePlaylistDropdown() {
+      isDropdownOpen = false;
+      const btn = document.getElementById('playlistDropdownBtn');
+      const menu = document.getElementById('playlistDropdownMenu');
+      const chevron = document.getElementById('playlistDropdownChevron');
+
+      btn.classList.remove('is-open');
+      btn.setAttribute('aria-expanded', 'false');
+      menu.classList.add('hidden');
+      chevron.classList.remove('rotate-180');
+    }
+
+    function highlightFocusedOption() {
+      const items = document.querySelectorAll('.dropdown-option-item');
+      items.forEach((el, idx) => {
+        if (idx === focusedOptionIndex) {
+          el.classList.add('bg-[#d4af37]/15');
+          el.scrollIntoView({ block: 'nearest' });
+        } else {
+          el.classList.remove('bg-[#d4af37]/15');
+        }
+      });
+    }
+
+    function selectPlaylist(playlistName) {
+      selectedPlaylist = playlistName;
+      visibleLimit = 60;
+      closePlaylistDropdown();
+      renderPlaylistDropdown();
+      filterAndRender();
+    }
+
+    // Fetch live Google Sheet CSV via PapaParse
+    function loadLibraryData(forceRefresh) {
+      if (forceRefresh) {
+        shuffleSeed = Math.floor(Math.random() * 1000000) + 1;
+      }
+
+      const syncDot = document.getElementById('syncDot');
+      const syncText = document.getElementById('syncText');
+      const refreshIcon = document.getElementById('refreshIcon');
+
+      syncDot.className = 'w-1.5 h-1.5 rounded-full bg-[#d4af37]/80 animate-ping';
+      syncText.textContent = forceRefresh ? 'Syncing sheet...' : 'Loading sheet...';
+      refreshIcon.classList.add('animate-spin');
+
+      const requestUrl = forceRefresh
+        ? `${SHEET_CSV_URL}&t=${Date.now()}`
+        : SHEET_CSV_URL;
+
+      Papa.parse(requestUrl, {
+        download: true,
+        header: true,
+        skipEmptyLines: true,
+        complete: function(results) {
+          refreshIcon.classList.remove('animate-spin');
+          const parsed = (results.data || []).map((row, idx) => normalizeRow(row, idx)).filter(r => r.trackName || r.spotifyId);
+
+          if (parsed.length > 0) {
+            rawRows = parsed;
+            syncDot.className = 'w-1.5 h-1.5 rounded-full bg-[#d4af37]/85 shadow-[0_0_8px_rgba(212,175,55,0.45)]';
+            syncText.textContent = 'Live Sheet Synced';
+            document.getElementById('statUpdated').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('footerModeNote').textContent = 'Source: Published Google Sheet CSV (Live)';
+          } else {
+            useFallbackData('Empty CSV response — showing preview sample');
+          }
+
+          renderPlaylistDropdown();
+          filterAndRender();
+        },
+        error: function(err) {
+          refreshIcon.classList.remove('animate-spin');
+          const reason = err && err.message ? err.message : 'Network or CORS restriction in local preview';
+          useFallbackData(`Sample Mode (${reason})`);
+          renderPlaylistDropdown();
+          filterAndRender();
+        }
+      });
+    }
+
+    function useFallbackData(label) {
+      rawRows = FALLBACK_SAMPLE_DATA.map((row, idx) => normalizeRow(row, idx));
+      const syncDot = document.getElementById('syncDot');
+      const syncText = document.getElementById('syncText');
+      syncDot.className = 'w-1.5 h-1.5 rounded-full bg-[#d4af37]/50';
+      syncText.textContent = label;
+      document.getElementById('statUpdated').textContent = 'Preview Sample';
+      document.getElementById('footerModeNote').textContent = 'Live CSV will load automatically on GitHub Pages';
+    }
+
+    // Normalize column names regardless of capitalization ("Track Name" vs "Track name")
+    function cleanSpotifyTrackId(rawVal) {
+      const val = String(rawVal || '').trim();
+      if (!val) return '';
+      // Extract 22-character Spotify ID if stored as a full URL or spotify:track: URI
+      const uriMatch = val.match(/spotify:track:([A-Za-z0-9]{15,30})/i);
+      if (uriMatch) return uriMatch[1];
+      const urlMatch = val.match(/open\.spotify\.com\/track\/([A-Za-z0-9]{15,30})/i);
+      if (urlMatch) return urlMatch[1];
+      return val.replace(/[^A-Za-z0-9]/g, '');
+    }
+
+    function buildSpotifyTrackUrl(spotifyId) {
+      const cleanId = cleanSpotifyTrackId(spotifyId);
+      return cleanId ? `https://open.spotify.com/track/${encodeURIComponent(cleanId)}` : '#';
+    }
+
+    function normalizeRow(row, rowIndex) {
+      const entries = Object.entries(row || {});
+      const getCol = (keys) => {
+        for (const k of keys) {
+          if (row[k] !== undefined && row[k] !== null) return String(row[k]).trim();
+        }
+        const lowerMap = Object.keys(row).reduce((acc, key) => {
+          acc[key.toLowerCase().trim()] = row[key];
+          return acc;
+        }, {});
+        for (const k of keys) {
+          const val = lowerMap[k.toLowerCase()];
+          if (val !== undefined && val !== null) return String(val).trim();
+        }
+        return '';
+      };
+
+      const rawId = getCol(['Spotify - id', 'Spotify ID', 'spotify_id', 'id', 'Track URI', 'URI']);
+      const namedLine = getCol(['Memorable Lines', 'Memorable Line', 'Memorable Lyrics', 'memorable_lines', 'Lyrics']);
+      // Fallback to 6th column (index 5 = Column F) even if header label differs
+      const colFLine = entries.length >= 6 && entries[5][1] !== undefined && entries[5][1] !== null
+        ? String(entries[5][1]).trim()
+        : '';
+
+      return {
+        trackName: getCol(['Track Name', 'Track name', 'track_name']),
+        artistName: getCol(['Artist Name', 'Artist name', 'artist_name']),
+        album: getCol(['Album', 'album']),
+        duration: formatDurationValue(getCol(['Duration', 'duration', 'Duration (ms)', 'Duration_ms', 'Length', 'length'])),
+        playlistName: getCol(['Playlist Name', 'Playlist name', 'playlist_name']),
+        spotifyId: cleanSpotifyTrackId(rawId),
+        memorableLine: namedLine || colFLine,
+        rowIndex
+      };
+    }
+
+    // Group duplicate songs across multiple playlists into clean studio cards when toggle is active
+    function buildDisplayEntries(rows, groupDuplicates) {
+      if (!groupDuplicates) {
+        return rows.map((r, idx) => ({
+          trackName: r.trackName || 'Untitled Track',
+          artistName: r.artistName || 'Unknown Artist',
+          album: r.album || '—',
+          duration: r.duration || '',
+          playlists: r.playlistName ? [r.playlistName] : ['Uncategorized'],
+          spotifyId: r.spotifyId,
+          memorableLine: r.memorableLine || '',
+          latestRowIndex: r.rowIndex ?? idx
+        }));
+      }
+
+      const map = new Map();
+      rows.forEach((r, idx) => {
+        const currentRowIndex = r.rowIndex ?? idx;
+        const key = r.spotifyId
+          ? `id:${r.spotifyId}`
+          : `meta:${(r.trackName || '').toLowerCase()}|${(r.artistName || '').toLowerCase()}`;
+
+        if (!map.has(key)) {
+          map.set(key, {
+            trackName: r.trackName || 'Untitled Track',
+            artistName: r.artistName || 'Unknown Artist',
+            album: r.album || '—',
+            duration: r.duration || '',
+            playlists: r.playlistName ? [r.playlistName] : [],
+            spotifyId: r.spotifyId,
+            memorableLine: r.memorableLine || '',
+            latestRowIndex: currentRowIndex
+          });
+        } else {
+          const existing = map.get(key);
+          if (r.playlistName && !existing.playlists.includes(r.playlistName)) {
+            existing.playlists.push(r.playlistName);
+          }
+          if ((!existing.album || existing.album === '—') && r.album) {
+            existing.album = r.album;
+          }
+          if (!existing.duration && r.duration) {
+            existing.duration = r.duration;
+          }
+          if (!existing.memorableLine && r.memorableLine) {
+            existing.memorableLine = r.memorableLine;
+          }
+          if (currentRowIndex > existing.latestRowIndex) {
+            existing.latestRowIndex = currentRowIndex;
+          }
+        }
+      });
+
+      return Array.from(map.values());
+    }
+
+    // Core filter, sort, and render pipeline
+    function filterAndRender() {
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      const groupDuplicates = document.getElementById('groupDuplicatesToggle').checked;
+
+      const uniquePlaylists = new Set(rawRows.map(r => r.playlistName).filter(Boolean));
+      document.getElementById('statPlaylists').textContent = uniquePlaylists.size || TRACKED_PLAYLISTS.length;
+
+      const baseEntries = buildDisplayEntries(rawRows, groupDuplicates);
+      updateSavedLinesCounter(baseEntries);
+      document.getElementById('statTracks').textContent = baseEntries.length.toLocaleString();
+      document.getElementById('statTracksLabel').textContent = groupDuplicates ? 'Unique Songs' : 'Total Tracks';
+
+      let workingEntries = [...baseEntries];
+      const seasonInfo = getCurrentSeasonInfo();
+
+      if (selectedPlaylist === SMART_PLAYLIST_SEASONAL) {
+        workingEntries = workingEntries
+          .map(item => ({
+            ...item,
+            seasonalScore: computeSeasonalScore(item, seasonInfo)
+          }))
+          .sort((a, b) => {
+            if (b.seasonalScore !== a.seasonalScore) {
+              return b.seasonalScore - a.seasonalScore;
+            }
+            return b.latestRowIndex - a.latestRowIndex;
+          })
+          .map((item, idx) => ({
+            ...item,
+            rankBadge: `#${idx + 1} ${seasonInfo.name} Match`
+          }));
+      } else if (selectedPlaylist === SMART_PLAYLIST_NEW_ARRIVALS) {
+        workingEntries = workingEntries
+          .sort((a, b) => b.latestRowIndex - a.latestRowIndex)
+          .map((item, idx) => ({
+            ...item,
+            rankBadge: `#${idx + 1} Recently Added`
+          }));
+      } else if (!selectedPlaylist) {
+        workingEntries = shuffleEntriesWithSeed(workingEntries, shuffleSeed);
+      }
+
+      const isSmartPlaylist = selectedPlaylist === SMART_PLAYLIST_SEASONAL || selectedPlaylist === SMART_PLAYLIST_NEW_ARRIVALS;
+      const filtered = workingEntries.filter(item => {
+        const matchesPlaylist = !selectedPlaylist || isSmartPlaylist || item.playlists.includes(selectedPlaylist);
+        if (!matchesPlaylist) return false;
+
+        if (!query) return true;
+        return (
+          item.trackName.toLowerCase().includes(query) ||
+          item.artistName.toLowerCase().includes(query) ||
+          item.album.toLowerCase().includes(query) ||
+          item.playlists.some(p => p.toLowerCase().includes(query)) ||
+          item.spotifyId.toLowerCase().includes(query)
+        );
+      });
+
+      const shownCount = Math.min(filtered.length, visibleLimit);
+      const summaryEl = document.getElementById('resultsSummary');
+      if (filtered.length === 0) {
+        summaryEl.textContent = '0 matching tracks found';
+      } else if (selectedPlaylist === SMART_PLAYLIST_SEASONAL) {
+        summaryEl.textContent = `Showing ${shownCount.toLocaleString()} of ${filtered.length.toLocaleString()} ${groupDuplicates ? 'unique songs' : 'tracks'} ranked by ${seasonInfo.name} match`;
+      } else if (selectedPlaylist === SMART_PLAYLIST_NEW_ARRIVALS) {
+        summaryEl.textContent = `Showing ${shownCount.toLocaleString()} of ${filtered.length.toLocaleString()} ${groupDuplicates ? 'unique songs' : 'tracks'} sorted by New Arrivals`;
+      } else {
+        summaryEl.textContent = `Showing ${shownCount.toLocaleString()} of ${filtered.length.toLocaleString()} ${groupDuplicates ? 'unique songs' : 'tracks'}${selectedPlaylist ? ` in "${selectedPlaylist}"` : ''}`;
+      }
+
+      const emptyState = document.getElementById('emptyState');
+      const cardsContainer = document.getElementById('cardsContainer');
+      const tableContainer = document.getElementById('tableContainer');
+      const loadMoreWrapper = document.getElementById('loadMoreWrapper');
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        cardsContainer.classList.add('hidden');
+        tableContainer.classList.add('hidden');
+        loadMoreWrapper.classList.add('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      const pageItems = filtered.slice(0, visibleLimit);
+      currentRenderedItems = pageItems;
+
+      if (viewMode === 'cards') {
+        cardsContainer.classList.remove('hidden');
+        tableContainer.classList.add('hidden');
+        renderCards(pageItems);
+      } else {
+        cardsContainer.classList.add('hidden');
+        tableContainer.classList.remove('hidden');
+        renderTable(pageItems);
+      }
+
+      if (filtered.length > visibleLimit) {
+        loadMoreWrapper.classList.remove('hidden');
+      } else {
+        loadMoreWrapper.classList.add('hidden');
+      }
+    }
+
+    // Render studio portal cards
+    function renderCards(items) {
+      const container = document.getElementById('cardsContainer');
+      container.innerHTML = items.map((item, index) => {
+        const safeTrack = escapeHtml(item.trackName);
+        const safeArtist = escapeHtml(item.artistName);
+        const safeAlbum = escapeHtml(item.album);
+        const safeId = escapeHtml(item.spotifyId);
+        const spotifyUrl = buildSpotifyTrackUrl(item.spotifyId);
+
+        const rankPill = item.rankBadge
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#d4af37]/20 text-[#f3d06b] border border-[#d4af37]/40 backdrop-blur-md">
+              ${escapeHtml(item.rankBadge)}
+            </span>`
+          : '';
+
+        const playlistBadges = item.playlists.map(pl => {
+          const isHighlighted = selectedPlaylist && pl === selectedPlaylist;
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium backdrop-blur-md ${
+            isHighlighted
+              ? 'bg-[#d4af37]/25 text-[#f3d06b] border border-[#d4af37]/45'
+              : 'bg-[#d4af37]/[0.08] text-[#f3d06b]/85 border border-[#d4af37]/20'
+          }">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#d4af37]/80"></span>
+            ${escapeHtml(pl)}
+          </span>`;
+        }).join('');
+
+        return `
+          <article
+            onclick="openSongDetailByIndex(${index})"
+            role="button"
+            tabindex="0"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSongDetailByIndex(${index});}"
+            class="track-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 cursor-pointer"
+          >
+            <div>
+              <div class="flex flex-wrap items-center gap-1.5 mb-2.5">
+                ${rankPill}
+                ${playlistBadges}
+              </div>
+
+              <h2 class="text-base font-bold text-[#f5f4f0] leading-snug line-clamp-2">
+                ${safeTrack}
+              </h2>
+              <p class="text-xs sm:text-sm font-medium text-[#d4af37]/75 mt-0.5">
+                ${safeArtist}
+              </p>
+
+              <div class="mt-2 flex items-center gap-1.5 text-xs text-[#9a968c]">
+                <svg class="w-3.5 h-3.5 shrink-0 text-[#9a968c]/70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9" />
+                  <circle cx="12" cy="12" r="2" />
+                </svg>
+                <span class="truncate">${safeAlbum}</span>
+              </div>
+            </div>
+
+            <div onclick="event.stopPropagation();" class="pt-3 border-t border-[#24221d] flex items-center justify-between gap-2">
+              ${safeId ? `
+                <button
+                  type="button"
+                  onclick="copySpotifyId('${escapeAttr(item.spotifyId)}')"
+                  title="Copy Spotify ID"
+                  class="font-mono-id inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#08080a] hover:bg-[#d4af37]/[0.1] text-[#9a968c] hover:text-[#f3d06b]/90 text-[11px] border border-[#24221d] hover:border-[#d4af37]/30 transition truncate max-w-[60%] cursor-pointer"
+                >
+                  <span class="truncate">${safeId}</span>
+                  <svg class="w-3 h-3 shrink-0 text-[#d4af37]/70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                    <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+                  </svg>
+                </button>
+                <a
+                  href="${spotifyUrl}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="gold-glass-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold hover:bg-[#d4af37]/20 hover:border-[#d4af37]/40 transition shrink-0"
+                >
+                  <span>Open in Spotify</span>
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                  </svg>
+                </a>
+              ` : `<span class="text-xs text-[#9a968c]">No Spotify ID</span>`}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Render editorial table view
+    function renderTable(items) {
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = items.map((item, index) => {
+        const safeTrack = escapeHtml(item.trackName);
+        const safeArtist = escapeHtml(item.artistName);
+        const safeAlbum = escapeHtml(item.album);
+        const safeId = escapeHtml(item.spotifyId);
+        const spotifyUrl = buildSpotifyTrackUrl(item.spotifyId);
+
+        const rankTag = item.rankBadge
+          ? `<span class="inline-flex items-center whitespace-nowrap px-3 py-1 rounded-full text-[11px] font-semibold bg-[#d4af37]/20 text-[#f3d06b] border border-[#d4af37]/40 backdrop-blur-md">
+              ${escapeHtml(item.rankBadge)}
+            </span>`
+          : '';
+
+        const badges = item.playlists.map(pl =>
+          `<span class="inline-flex items-center whitespace-nowrap px-3 py-1 rounded-full text-[11px] font-medium bg-[#d4af37]/[0.08] text-[#f3d06b]/85 border border-[#d4af37]/20 backdrop-blur-md">
+            ${escapeHtml(pl)}
+          </span>`
+        ).join('');
+
+        return `
+          <tr onclick="openSongDetailByIndex(${index})" class="hover:bg-[#18181e] transition cursor-pointer">
+            <td class="py-3.5 px-4 font-semibold text-[#f5f4f0]">${safeTrack}</td>
+            <td class="py-3.5 px-4 min-w-[230px]">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${rankTag}${badges}
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-[#9a968c]">${safeArtist}</td>
+            <td class="py-3.5 px-4 text-[#9a968c]">${safeAlbum}</td>
+            <td onclick="event.stopPropagation();" class="py-3.5 px-4 text-right whitespace-nowrap">
+              ${safeId ? `
+                <a
+                  href="${spotifyUrl}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="gold-glass-pill font-mono-id inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium hover:bg-[#d4af37]/20 hover:border-[#d4af37]/40 transition"
+                >
+                  <span>${safeId}</span>
+                  <span>↗</span>
+                </a>
+              ` : '—'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      const cardsBtn = document.getElementById('viewCardsBtn');
+      const tableBtn = document.getElementById('viewTableBtn');
+
+      if (mode === 'cards') {
+        cardsBtn.className = 'gold-glass-pill-active inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer';
+        tableBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium text-[#9a968c] hover:text-[#f5f4f0] border border-transparent transition cursor-pointer';
+      } else {
+        tableBtn.className = 'gold-glass-pill-active inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer';
+        cardsBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium text-[#9a968c] hover:text-[#f5f4f0] border border-transparent transition cursor-pointer';
+      }
+
+      filterAndRender();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('searchInput');
+      input.value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      visibleLimit = 60;
+      filterAndRender();
+      input.focus();
+    }
+
+    function resetAllFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      selectedPlaylist = '';
+      visibleLimit = 60;
+      closePlaylistDropdown();
+      renderPlaylistDropdown();
+      filterAndRender();
+    }
+
+    function showMoreResults() {
+      visibleLimit += 60;
+      filterAndRender();
+    }
+
+    function isSongDetailModalOpen() {
+      const modal = document.getElementById('songDetailModal');
+      return modal && !modal.classList.contains('hidden');
+    }
+
+    function openSongDetailByIndex(index) {
+      const item = currentRenderedItems[index];
+      if (!item) return;
+      openSongDetailModal(item);
+    }
+
+    function openSongDetailModal(item) {
+      activeModalItem = item;
+      const modal = document.getElementById('songDetailModal');
+      document.getElementById('detailTrackTitle').textContent = item.trackName || 'Untitled Track';
+      document.getElementById('detailArtistName').textContent = item.artistName || 'Unknown Artist';
+      document.getElementById('detailAlbumName').textContent = item.album && item.album !== '—' ? item.album : 'Not listed in sheet';
+      document.getElementById('detailDuration').textContent = item.duration || (item.trackName || item.artistName ? 'Looking up...' : '—');
+      document.getElementById('detailMemorableLine').textContent = getMemorableLineForTrack(item);
+
+      const idText = item.spotifyId || 'No Spotify ID';
+      document.getElementById('detailSpotifyId').textContent = idText;
+
+      const copyBtn = document.getElementById('detailCopyIdBtn');
+      if (item.spotifyId) {
+        copyBtn.classList.remove('hidden');
+        copyBtn.onclick = () => copySpotifyId(item.spotifyId);
+      } else {
+        copyBtn.classList.add('hidden');
+      }
+
+      const spotifyLink = document.getElementById('detailSpotifyLink');
+      const resolvedSpotifyUrl = buildSpotifyTrackUrl(item.spotifyId);
+      if (item.spotifyId && resolvedSpotifyUrl !== '#') {
+        spotifyLink.href = resolvedSpotifyUrl;
+        spotifyLink.classList.remove('opacity-50', 'pointer-events-none');
+      } else {
+        spotifyLink.href = '#';
+        spotifyLink.classList.add('opacity-50', 'pointer-events-none');
+      }
+
+      const rankRow = document.getElementById('detailRankRow');
+      if (item.rankBadge) {
+        rankRow.classList.remove('hidden');
+        rankRow.innerHTML = `
+          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#d4af37]/20 text-[#f3d06b] border border-[#d4af37]/40">
+            ${escapeHtml(item.rankBadge)}
+          </span>
+        `;
+      } else {
+        rankRow.classList.add('hidden');
+        rankRow.innerHTML = '';
+      }
+
+      const playlists = item.playlists && item.playlists.length ? item.playlists : ['Uncategorized'];
+      document.getElementById('detailPlaylistCount').textContent = `${playlists.length} ${playlists.length === 1 ? 'Playlist' : 'Playlists'}`;
+      document.getElementById('detailPlaylistsList').innerHTML = playlists.map(pl => `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#d4af37]/[0.1] text-[#f3d06b]/90 border border-[#d4af37]/25">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#d4af37]/80"></span>
+          ${escapeHtml(pl)}
+        </span>
+      `).join('');
+
+      modal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+
+      fetchAndDisplayCoverArt(item);
+    }
+
+    function closeSongDetailModal() {
+      const modal = document.getElementById('songDetailModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+      activeModalItem = null;
+      activeCoverRequestToken += 1;
+    }
+
+    // Fetch cover art dynamically via iTunes Search API / Spotify oEmbed with caching & clean fallback
+    async function fetchAndDisplayCoverArt(item) {
+      const requestToken = ++activeCoverRequestToken;
+      const imgEl = document.getElementById('detailCoverImg');
+      const placeholderEl = document.getElementById('detailCoverPlaceholder');
+      const spinnerEl = document.getElementById('detailCoverSpinner');
+      const statusEl = document.getElementById('detailCoverStatus');
+      const sourceEl = document.getElementById('detailCoverSource');
+
+      imgEl.classList.add('hidden');
+      imgEl.removeAttribute('src');
+      placeholderEl.classList.remove('hidden');
+      spinnerEl.classList.add('animate-spin');
+      statusEl.textContent = 'Finding cover art...';
+      sourceEl.textContent = '';
+
+      const cacheKey = `${(item.spotifyId || '').toLowerCase()}|${(item.trackName || '').toLowerCase()}|${(item.artistName || '').toLowerCase()}`;
+      if (coverArtCache.has(cacheKey)) {
+        const cached = coverArtCache.get(cacheKey);
+        const cachedMeta = trackMetaCache.get(cacheKey);
+        if (!item.duration && cachedMeta && cachedMeta.duration) {
+          document.getElementById('detailDuration').textContent = cachedMeta.duration;
+        } else if (!item.duration && (!cachedMeta || !cachedMeta.duration)) {
+          document.getElementById('detailDuration').textContent = '—';
+        }
+        if (cached && cached.url) {
+          showCoverImage(cached.url, cached.source, item.trackName);
+        } else {
+          showCoverUnavailable();
+        }
+        return;
+      }
+
+      let foundUrl = '';
+      let foundSource = '';
+      let foundDuration = item.duration || '';
+
+      if (item.spotifyId) {
+        try {
+          const oembedRes = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(`https://open.spotify.com/track/${item.spotifyId}`)}`);
+          if (oembedRes.ok) {
+            const oembedData = await oembedRes.json();
+            if (oembedData && oembedData.thumbnail_url) {
+              foundUrl = oembedData.thumbnail_url;
+              foundSource = 'Cover via Spotify';
+            }
+          }
+        } catch (err) {
+          // Ignore and try iTunes fallback
+        }
+      }
+
+      if (requestToken !== activeCoverRequestToken) return;
+
+      if (item.trackName || item.artistName) {
+        try {
+          const cleanArtist = (item.artistName || '').split(',')[0].trim();
+          const searchTerm = `${item.trackName || ''} ${cleanArtist}`.trim();
+          const itunesUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(searchTerm)}&media=music&entity=song&limit=1`;
+          const itunesRes = await fetch(itunesUrl);
+          if (itunesRes.ok) {
+            const itunesData = await itunesRes.json();
+            const trackMatch = itunesData?.results?.[0];
+            if (!foundUrl && trackMatch?.artworkUrl100) {
+              foundUrl = trackMatch.artworkUrl100.replace('100x100bb', '600x600bb');
+              foundSource = 'Cover via Apple Music / iTunes';
+            }
+            if (!foundDuration && trackMatch?.trackTimeMillis) {
+              foundDuration = formatDurationValue(trackMatch.trackTimeMillis);
+            }
+          }
+        } catch (err) {
+          // Ignore and show fallback state
+        }
+      }
+
+      if (requestToken !== activeCoverRequestToken) return;
+
+      coverArtCache.set(cacheKey, foundUrl ? { url: foundUrl, source: foundSource } : null);
+      trackMetaCache.set(cacheKey, { duration: foundDuration });
+      document.getElementById('detailDuration').textContent = foundDuration || '—';
+
+      if (foundUrl) {
+        showCoverImage(foundUrl, foundSource, item.trackName);
+      } else {
+        showCoverUnavailable();
+      }
+    }
+
+    function showCoverImage(url, sourceLabel, trackTitle) {
+      const imgEl = document.getElementById('detailCoverImg');
+      const placeholderEl = document.getElementById('detailCoverPlaceholder');
+      const sourceEl = document.getElementById('detailCoverSource');
+
+      imgEl.alt = `${trackTitle || 'Song'} cover art`;
+      imgEl.onload = () => {
+        placeholderEl.classList.add('hidden');
+        imgEl.classList.remove('hidden');
+        sourceEl.textContent = sourceLabel || '';
+      };
+      imgEl.onerror = () => {
+        showCoverUnavailable();
+      };
+      imgEl.src = url;
+    }
+
+    function showCoverUnavailable() {
+      const imgEl = document.getElementById('detailCoverImg');
+      const placeholderEl = document.getElementById('detailCoverPlaceholder');
+      const spinnerEl = document.getElementById('detailCoverSpinner');
+      const statusEl = document.getElementById('detailCoverStatus');
+      const sourceEl = document.getElementById('detailCoverSource');
+
+      imgEl.classList.add('hidden');
+      placeholderEl.classList.remove('hidden');
+      spinnerEl.classList.remove('animate-spin');
+      statusEl.textContent = 'No cover art found for this track';
+      sourceEl.textContent = '';
+    }
+
+    // Copy Spotify ID using reliable fallback for sandboxed iframes
+    function copySpotifyId(id) {
+      if (!id) return;
+      const tempInput = document.createElement('textarea');
+      tempInput.value = id;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copied ID: ${id}`);
+      } catch (err) {
+        showToast('Could not copy ID');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = message;
+      toast.classList.remove('translate-y-16', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-16', 'opacity-0');
+      }, 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[m]));
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+  </script>
+</body>
+</html>
